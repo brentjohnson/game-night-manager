@@ -183,7 +183,7 @@ flowchart LR
 | POST | `/me/notifications/mark-read` | Mark some or all as read |
 | GET | `/me/group-invites` | Pending group invites |
 | POST | `/me/group-invites/{inviteId}/accept` · `/decline` | Respond to an invite |
-| POST | `/me/bgg/sync-jobs` | Start a BGG collection (and optional Top/Hot) import → `202` |
+| POST | `/me/bgg/sync-jobs` | Start a BGG collection (and optional Top/Hot) import → `202`, or `429` when the daily limit is reached |
 | GET | `/me/bgg/sync-jobs/{jobId}` | Poll import status |
 | DELETE | `/me` | Delete account (P1) |
 
@@ -467,7 +467,7 @@ erDiagram
 | `plays` | `id`, `group_id`, `event_id` null, `game_id`, `played_at`, `duration_minutes`, `is_coop`, `coop_result` enum null, `notes`, `recorded_by`, `created_at` |
 | `play_participants` | `id`, `play_id`, `user_id` null, `guest_name` null (check: exactly one set), `team`, `score` numeric null, `position` null, `is_winner`, `is_new_player` |
 | `play_bgg_syncs` | PK(`play_id`,`user_id`), `status`, `bgg_play_id`, `last_error`, `updated_at` (P2) |
-| `bgg_sync_jobs` | `id`, `user_id`, `kind`, `status` enum(`queued`,`running`,`succeeded`,`failed`), `stats` jsonb, `error`, timestamps |
+| `bgg_sync_jobs` | `id`, `user_id`, `kind`, `trigger` enum(`username_set`,`manual`), `status` enum(`queued`,`running`,`succeeded`,`failed`), `error_kind` enum(`upstream`,`user`) null, `stats` jsonb, `error`, timestamps. Index (`user_id`,`created_at`) for the daily-limit count. |
 | `notifications` | `id`, `user_id`, `type`, `payload` jsonb, `read_at`, `created_at`. Index (`user_id`,`read_at`,`created_at desc`). |
 | `outbox` | `id`, `event_type`, `payload` jsonb, `created_at`, `processed_at` (for future external channels, §9) |
 
@@ -503,7 +503,8 @@ interface BggGateway {
 - **Process-wide limiter:** all BGG calls go through one limiter (e.g. `p-queue` with concurrency 1 and a minimum interval of ~2–5 s, configurable), which spaces requests apart.
 - **Collection `202` handling:** BGG returns `202 Accepted` while it builds the collection. Retry with backoff (e.g. 2 s, 4 s, 8 s … capped, max ~2 min).
 - **429/5xx:** exponential backoff with jitter. pg-boss retries the job (limited retries) on failure.
-- **Caching:** game metadata is upserted into `games`. A weekly cron refreshes entries older than 30 days. Search hits a local `games` trigram index (`pg_trgm`) first and calls BGG only on a miss, capped by the limiter.
+- **No scheduled BGG calls:** BGG is only called as part of a user-initiated import or a catalog search miss. There are no cron jobs that touch BGG.
+- **Caching:** game metadata is upserted into `games`. Entries older than 30 days are refreshed only when a user-initiated import encounters them. Search hits a local `games` trigram index (`pg_trgm`) first and calls BGG only on a miss, capped by the limiter.
 
 ### 8.3 Collection import job
 
@@ -534,6 +535,14 @@ sequenceDiagram
 ```
 
 Use a pg-boss **singleton key per user** so a user can't queue overlapping imports.
+
+**Import triggers and daily limit** (feature doc BR-12):
+
+- Imports are enqueued only by `POST /me/bgg/sync-jobs` (manual), or by `PATCH /me` when `bggUsername` is added or changed. Both go through the same `StartBggImport` use case.
+- `StartBggImport` counts the user's `bgg_sync_jobs` created in the last 24 hours, excluding rows with `status = 'failed'` and `error_kind = 'upstream'` (BGG or server errors). If the count is at least `BGG_IMPORT_DAILY_LIMIT` (config, default 3), it fails with `429` (`code: BGG_IMPORT_LIMIT_REACHED`) and a `Retry-After` set to when the oldest counted job leaves the window.
+- If the limit is hit on a username change, `PATCH /me` still saves the username and returns `200` with `bggImport: { started: false, nextAvailableAt }`.
+- To avoid a race between two simultaneous requests, the count and insert run in one transaction with `SELECT … FOR UPDATE` on the user row.
+- `GET /me` exposes `bggImportQuota: { limit, remaining, nextAvailableAt }` so clients can disable the button.
 
 ### 8.4 Play sync to BGG (experimental, P2)
 
@@ -574,8 +583,7 @@ flowchart LR
 
 | Job | Trigger | Purpose |
 |---|---|---|
-| `bgg.importCollection` | API (user action), nightly cron (P1) | Sync collection, games, optional Top/Hot |
-| `bgg.refreshGames` | Weekly cron | Refresh stale game metadata |
+| `bgg.importCollection` | API only: BGG username added or changed, or manual import | Sync collection, games, optional Top/Hot. Subject to the daily limit (§8.3). |
 | `bgg.syncPlay` | API (P2) | Push play to BGG |
 | `events.autoClose` | Cron every 5 min | Close suggestions or voting at deadlines (P1). Auto-complete events 24 h after start. |
 | `events.reminders` | Cron every 15 min | Emit closing-soon notifications |

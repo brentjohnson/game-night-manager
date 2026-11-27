@@ -28,7 +28,6 @@ Game Night Manager helps groups of friends organize board game nights:
 - Email or push notifications. In-app only at first, but the design allows adding them later.
 - Public event discovery or a marketplace. Everything is private to groups.
 - Real-time chat.
-- Payments, venues, or anything commercial.
 - Native mobile apps. The API supports them later.
 
 ---
@@ -86,17 +85,23 @@ Priority key: **P0** = MVP, **P1** = soon after MVP, **P2** = nice to have later
 ### 4.2 BoardGameGeek Integration (P0 import, P2 play sync)
 
 #### 4.2.1 Collection import (P0)
-- When a user sets a BGG username, they can trigger **Import collection**.
+- **Import triggers.** Only these two events start an import. There are no scheduled or automatic imports.
+  1. The user **adds or changes their BGG username** on their profile. This starts one import automatically.
+  2. The user clicks **Import from BGG** on their profile or collection page.
+- **Daily limit.** Each user may start at most **X imports per rolling 24-hour period**. X is a server setting (`BGG_IMPORT_DAILY_LIMIT`), suggested default 3.
+  - The automatic import when adding or changing a BGG username counts toward the limit.
+  - Imports that fail because of a BGG or server error do not count. Imports that fail because the username doesn't exist on BGG do count.
+  - At the limit, the import button is disabled and shows when the next import becomes available. The API rejects extra requests (see BR-12).
+  - Changing the BGG username at the limit still saves the username, but no import starts until the window allows one.
 - Imports games where `own=1`. Optionally also imports BGG statuses such as *want to play*, *wishlist* and *previously owned* as metadata (P1).
-- Import runs **asynchronously**. BGG queues collection requests and may take seconds to minutes. The UI shows status: `queued → running → succeeded / failed`, with a last-synced timestamp.
-- **Re-sync** is manual (a button), with an optional nightly automatic re-sync (P1).
+- Import runs **asynchronously**. BGG queues collection requests and may take seconds to minutes. The UI shows status: `queued → running → succeeded / failed`, a last-imported timestamp, and imports remaining today.
 - Merge rules:
   - BGG-sourced entries are added or removed to match BGG on each sync.
   - Manually added entries are never removed by a sync.
   - If a game exists both manually and from BGG, it is shown once, with the source marked as `bgg`.
 
 #### 4.2.2 Game catalog
-- Game metadata comes from the BGG `thing` API: name, year, min/max players, playing time, weight, thumbnail, image. It is cached locally and refreshed periodically.
+- Game metadata comes from the BGG `thing` API: name, year, min/max players, playing time, weight, thumbnail, image. It is cached locally. Cached metadata is only fetched or updated during a user-initiated import or a catalog search miss, never on a schedule.
 - Users can **search the catalog** (local cache first, then fall back to BGG search) to add games manually or suggest them for events.
 - Games with no BGG entry (homebrew or prototypes) can be added as **custom games** with minimal fields (P1).
 
@@ -106,7 +111,7 @@ Priority key: **P0** = MVP, **P1** = soon after MVP, **P2** = nice to have later
   - BGG Top 10 → local **Top 10** (replace, or merge with a review step)
   - BGG Hot 10 → local **Want to Play** (replace or merge)
   - or "don't import"
-- Choices are saved as preferences. The user can re-run the import on demand or turn on "keep in sync" (P2), which re-imports on each collection sync.
+- Choices are saved as preferences and applied as part of each BGG import (§4.2.1). Lists are never refreshed automatically, and a Top 10 / Hot 10 import counts toward the same daily limit as the collection import.
 
 #### 4.2.4 Play sync to BGG (P2, experimental)
 - Optionally push logged plays to the BGG play log of each participant who has linked BGG and opted in.
@@ -300,7 +305,7 @@ See §4.2.4.
 ### 5.1 First-time user
 1. Visit the site, then **Sign in** (Auth0 Universal Login). Choose Google or similar, or email/password.
 2. Back in the app, see the welcome screen: choose a username and display name, and confirm the time zone.
-3. Optional: enter a BGG username, then **Import collection** (runs in the background).
+3. Optional: enter a BGG username. This starts the first collection import automatically, in the background.
 4. The dashboard is empty, with two calls to action: **Create a group** or **Join with a code**.
 
 ### 5.2 Host schedules a night with open suggestions
@@ -334,6 +339,7 @@ See §4.2.4.
 | BR-9 | A user's lists and collection are visible only to users who share at least one group with them. |
 | BR-10 | Each voter has at most one ballot per event. Ballots can be changed until voting closes. |
 | BR-11 | All timestamps are stored in UTC. Events carry an IANA time zone for display. |
+| BR-12 | BGG imports start only when a user adds or changes their BGG username, or manually starts one. A user may start at most X imports (`BGG_IMPORT_DAILY_LIMIT`) in any rolling 24-hour window. Imports that fail from BGG or server errors don't count. Only one import per user can be queued or running at a time. |
 
 ---
 
@@ -360,7 +366,7 @@ See §4.2.4.
 | **0 — Foundations** | Repo, CI, OpenAPI skeleton, Auth0 integration, user provisioning, Docker Compose deployment. |
 | **1 — MVP** | Profiles; groups with direct invite and join links; events with date poll, host confirm and RSVP; game modes `fixed` and `host_list` with `approval` voting; manual game search via BGG; in-app dashboard and notifications; basic play logging. |
 | **2 — BGG & Lists** | BGG collection import (async jobs), Top 10 / Want to Play lists, Combined Library with filters, `open_suggestions` mode, `ranked` and `scored` voting. |
-| **3 — Stats & Polish** | Group and user stats, BGG Top 10 / Hot 10 import, nightly sync, account deletion, teams and co-op in plays, deadlines with automatic close. |
+| **3 — Stats & Polish** | Group and user stats, BGG Top 10 / Hot 10 import, account deletion, teams and co-op in plays, deadlines with automatic close. |
 | **4 — Extras** | Email notifications (Resend/Brevo/SMTP), experimental BGG play sync, co-hosts, poll reopening, PWA / push notifications, calendar (.ics) export. |
 
 ---
