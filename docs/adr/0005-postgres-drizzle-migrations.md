@@ -1,6 +1,6 @@
 # 0005. PostgreSQL with Drizzle ORM; migrations as a one-shot service
 
-- **Status:** Accepted
+- **Status:** Accepted. Postgres version superseded by [0012](0012-toolchain-update-node-26.md).
 - **Date:** 2026-11-28
 
 ## Context

@@ -20,5 +20,7 @@ for the design and `docs/feature-design.md` for product rules (business rules ar
   RFC 9457 responses. Add new codes to tests.
 - Every HTTP test checks responses with `expectMatchesSpec`.
 - ESM with `.js` import suffixes in `apps/api` (NodeNext). Web uses bundler resolution.
-- TypeScript is pinned to 5.9.x (typescript-eslint/openapi-typescript don't support 6+ yet).
+- Toolchain: Node 26 LTS, pnpm 12, TypeScript 6.0.x (not 7: typescript-eslint supports <6.1). See ADR 0012.
+- pnpm 12 blocks packages published in the last 24h and unreviewed install scripts. New install
+  scripts must be decided in `allowBuilds` in `pnpm-workspace.yaml`; don't disable the policies.
 - Container images use fully qualified names (`docker.io/library/...`) for Podman compatibility.

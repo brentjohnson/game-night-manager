@@ -31,7 +31,7 @@ const newUser = (name: string) =>
   });
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  container = await new PostgreSqlContainer('docker.io/library/postgres:18-alpine').start();
   const database = createDatabase(container.getConnectionUri());
   pool = database.pool;
   await migrate(database.db, {

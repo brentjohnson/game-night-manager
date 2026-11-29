@@ -3,19 +3,20 @@
 #   docker build -f apps/api/Dockerfile -t gnm-api .
 # One image, three entrypoints: dist/main.js (API), dist/worker.js, dist/migrate.js.
 
-FROM docker.io/library/node:24-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable pnpm
+FROM docker.io/library/node:26-slim AS base
 WORKDIR /repo
 
 FROM base AS build
 COPY . .
+# Node 25+ no longer ships Corepack. Install exactly the pnpm pinned in package.json
+# ("packageManager": "pnpm@x.y.z" is a valid npm package spec).
+RUN npm install --global --no-fund --no-audit "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile --filter @gnm/api...
 RUN pnpm --filter @gnm/api build \
  && pnpm --filter @gnm/api deploy --prod /out \
  && rm -rf /out/src /out/test
 
-FROM docker.io/library/node:24-slim AS runtime
+FROM docker.io/library/node:26-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./

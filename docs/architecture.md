@@ -27,13 +27,13 @@ Game Night Manager is a web application backed by a **spec-first REST API**. The
 
 | Concern | Choice | Notes |
 |---|---|---|
-| Language | **TypeScript 5.9** (Node.js 24 LTS) | One language across API, worker, web and generated client. Pinned to 5.x until typescript-eslint and openapi-typescript support 6+. |
+| Language | **TypeScript 6.0** (Node.js 26 LTS) | One language across API, worker, web and generated client. TypeScript 7 waits on typescript-eslint support (ADR 0012). |
 | Monorepo | **pnpm workspaces** (+ Turborepo optional) | Shared spec, generated types and lint config. |
 | API contract | **OpenAPI 3.1** (hand-written YAML, split into files) | Source of truth. Linted and bundled with **Redocly CLI**. |
 | HTTP framework | **Fastify 5** + **fastify-openapi-glue** | Routes and request validation come from the spec. Handlers are bound by `operationId`. |
 | Spec → TS types | **openapi-typescript** | Generated types for server handlers and client. |
 | Web API client | **openapi-fetch** | Tiny, fully typed fetch client driven by the generated types. |
-| Database | **PostgreSQL 17** | Relational data with clear constraints. |
+| Database | **PostgreSQL 18** | Relational data with clear constraints. |
 | DB access | **Drizzle ORM** + drizzle-kit migrations | Schema in TypeScript, SQL-like queries, versioned SQL migrations. Used only inside infrastructure. |
 | Background jobs | **pg-boss** | Postgres-backed queue with cron. No extra infrastructure. |
 | Auth | **Auth0** (free tier) | Universal Login, social connections, email/password with reset. Auth Code + PKCE for the SPA. |
@@ -605,7 +605,7 @@ flowchart TB
         api[gnm-api<br/>node dist/main.js]
         worker[gnm-api<br/>node dist/worker.js]
         migrate[gnm-api<br/>migrate, one-shot]
-        pg[(postgres:17<br/>volume: pgdata)]
+        pg[(postgres:18<br/>volume: pgdata)]
         backup[backup<br/>nightly pg_dump → volume + offsite]
     end
     caddy --> api

@@ -1,6 +1,6 @@
 # 0002. TypeScript monorepo with pnpm workspaces
 
-- **Status:** Accepted
+- **Status:** Accepted. Tool versions superseded by [0012](0012-toolchain-update-node-26.md).
 - **Date:** 2026-11-28
 
 ## Context

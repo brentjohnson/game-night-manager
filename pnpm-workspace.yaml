@@ -6,5 +6,15 @@ packages:
 # `pnpm deploy` can build self-contained production images.
 injectWorkspacePackages: true
 
-onlyBuiltDependencies:
-  - esbuild
+# pnpm 12 refuses to install packages with unreviewed install scripts. Decide each one here.
+allowBuilds:
+  esbuild: true # downloads its platform binary (Vite tooling, drizzle-kit)
+  browser-tabs-lock: false # postinstall only prints a notice (Auth0 SPA SDK)
+  cpu-features: false # optional native add-on for ssh2 (Testcontainers); pure-JS fallback works
+  ssh2: false # optional native crypto; pure-JS fallback works
+  protobufjs: false # postinstall version check; not needed
+
+# Peer ranges we have tested beyond. Remove an entry once the package widens its range.
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6' # declares ^5; verified identical output with TS 6.0

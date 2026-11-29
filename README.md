@@ -32,8 +32,9 @@ docs/             Design docs, ADRs, mockups
 
 ## Prerequisites
 
-- Node.js 24 (`nvm use` reads `.nvmrc`)
-- pnpm via Corepack: `corepack enable pnpm` (the version is pinned in `package.json`)
+- Node.js 26 LTS (`nvm use` reads `.nvmrc`)
+- pnpm 12, pinned in `package.json`. Node 25+ no longer bundles Corepack, so install it first:
+  `npm install --global corepack && corepack enable pnpm`
 - Docker or Podman (for Postgres, integration tests and deployment)
 - An Auth0 tenant: follow [docs/auth0-setup.md](docs/auth0-setup.md)
 
