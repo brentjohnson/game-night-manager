@@ -2,10 +2,12 @@ import { desc, sql } from 'drizzle-orm';
 import type { NotificationPayload } from '../../domain/notification/notification.js';
 import {
   boolean,
+  check,
   foreignKey,
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -364,5 +366,61 @@ export const notifications = pgTable(
     index('notifications_unread')
       .on(t.userId)
       .where(sql`${t.readAt} is null`),
+  ],
+);
+
+// ---- Plays ----
+
+export const plays = pgTable(
+  'plays',
+  {
+    id: uuid().primaryKey(),
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    // Only drafts can be deleted and they can't have plays, but don't lose history if one goes.
+    eventId: uuid().references(() => events.id, { onDelete: 'set null' }),
+    gameId: uuid()
+      .notNull()
+      .references(() => games.id, { onDelete: 'restrict' }),
+    playedAt: timestamp({ withTimezone: true }).notNull(),
+    durationMinutes: smallint(),
+    notes: text(),
+    recordedById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    version: integer().notNull().default(1),
+  },
+  (t) => [
+    index('plays_group_recent').on(t.groupId, desc(t.playedAt), desc(t.id)),
+    index().on(t.eventId),
+    index().on(t.groupId, t.gameId),
+  ],
+);
+
+export const playParticipants = pgTable(
+  'play_participants',
+  {
+    playId: uuid()
+      .notNull()
+      .references(() => plays.id, { onDelete: 'cascade' }),
+    /** Display order within the play. */
+    seat: smallint().notNull(),
+    // Past plays stay attributed after someone leaves the group (BR-5). Account deletion turns
+    // the participant into a "Former member" guest first, so deleting a user never orphans one.
+    userId: uuid().references(() => users.id, { onDelete: 'restrict' }),
+    guestName: text(),
+    score: numeric({ mode: 'number' }),
+    position: smallint(),
+    isWinner: boolean().notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playId, t.seat] }),
+    uniqueIndex().on(t.playId, t.userId),
+    index().on(t.userId),
+    check(
+      'play_participants_member_or_guest',
+      sql`(${t.userId} is null) <> (${t.guestName} is null)`,
+    ),
   ],
 );

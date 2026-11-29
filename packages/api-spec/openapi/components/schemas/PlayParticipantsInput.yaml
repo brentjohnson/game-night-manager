@@ -1,0 +1,6 @@
+description: Everyone who played, in the order to show them.
+type: array
+minItems: 1
+maxItems: 30
+items:
+  $ref: ./PlayParticipantInput.yaml

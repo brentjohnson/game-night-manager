@@ -1,0 +1,4 @@
+description: Finishing place (1 = first). Ties may share a place.
+type: [integer, 'null']
+minimum: 1
+maximum: 30

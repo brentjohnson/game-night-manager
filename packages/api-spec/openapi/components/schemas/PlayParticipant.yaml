@@ -1,0 +1,18 @@
+type: object
+required: [user, guestName, name, score, position, isWinner]
+properties:
+  user:
+    oneOf:
+      - $ref: ./PublicUser.yaml
+      - type: 'null'
+  guestName:
+    type: [string, 'null']
+  name:
+    description: The member's display name or the guest's name.
+    type: string
+  score:
+    $ref: ./PlayScore.yaml
+  position:
+    $ref: ./PlayPosition.yaml
+  isWinner:
+    type: boolean

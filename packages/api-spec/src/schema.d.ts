@@ -469,6 +469,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/groups/{groupId}/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a group's plays
+         * @description Most recently played first.
+         */
+        get: operations["listGroupPlays"];
+        put?: never;
+        /**
+         * Log a play
+         * @description Any member can log a play, with members of the group and guests as participants.
+         */
+        post: operations["logPlay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/{eventId}": {
         parameters: {
             query?: never;
@@ -853,6 +879,35 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/plays/{playId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playId: components["parameters"]["PlayId"];
+            };
+            cookie?: never;
+        };
+        /** Get a play */
+        get: operations["getPlay"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a play
+         * @description The recorder, the game night's host, and the group's owner and admins.
+         */
+        delete: operations["deletePlay"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a play
+         * @description The recorder, the game night's host, and the group's owner and admins. JSON Merge Patch;
+         *     supports `If-Match`. Participants who have since left the group can stay; new ones must be
+         *     members.
+         */
+        patch: operations["updatePlay"];
         trace?: never;
     };
 }
@@ -1418,6 +1473,76 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description The game night a play belongs to. */
+        PlayEventRef: {
+            id: components["schemas"]["Id"];
+            title: components["schemas"]["EventTitle"];
+        };
+        /** @description How long the game took, in minutes. */
+        PlayDuration: number | null;
+        PlayNotes: string | null;
+        /** @description A player's score, if the game has one. Decimals are allowed. */
+        PlayScore: number | null;
+        /** @description Finishing place (1 = first). Ties may share a place. */
+        PlayPosition: number | null;
+        PlayParticipant: {
+            user: components["schemas"]["PublicUser"] | null;
+            guestName: string | null;
+            /** @description The member's display name or the guest's name. */
+            name: string;
+            score: components["schemas"]["PlayScore"];
+            position: components["schemas"]["PlayPosition"];
+            isWinner: boolean;
+        };
+        /** @description One game being played, with who played and how it went. */
+        Play: {
+            id: components["schemas"]["Id"];
+            groupId: components["schemas"]["Id"];
+            event: components["schemas"]["PlayEventRef"] | null;
+            game: components["schemas"]["Game"];
+            /** Format: date-time */
+            playedAt: string;
+            durationMinutes: components["schemas"]["PlayDuration"];
+            notes: components["schemas"]["PlayNotes"];
+            participants: components["schemas"]["PlayParticipant"][];
+            recordedBy: components["schemas"]["PublicUser"] | null;
+            /** @description The recorder, the game night's host, and the group's owner and admins can edit or delete. */
+            canEdit: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PlayPage: {
+            items: components["schemas"]["Play"][];
+            nextCursor: components["schemas"]["Cursor"];
+        };
+        /** @description Someone without an account, recorded by name only. */
+        GuestName: string;
+        /** @description A group member (`userId`) or a guest (`guestName`), never both. */
+        PlayParticipantInput: {
+            userId?: components["schemas"]["Id"];
+            guestName?: components["schemas"]["GuestName"];
+            score?: components["schemas"]["PlayScore"];
+            position?: components["schemas"]["PlayPosition"];
+            /** @default false */
+            isWinner: boolean;
+        } & (unknown | unknown);
+        /** @description Everyone who played, in the order to show them. */
+        PlayParticipantsInput: components["schemas"]["PlayParticipantInput"][];
+        LogPlayRequest: {
+            /** @description The game night this was played at. It must have started; a scheduled night is marked completed. */
+            eventId?: components["schemas"]["Id"];
+            gameId: components["schemas"]["Id"];
+            /**
+             * Format: date-time
+             * @description Defaults to the game night's start, or now.
+             */
+            playedAt?: string;
+            durationMinutes?: components["schemas"]["PlayDuration"];
+            notes?: components["schemas"]["PlayNotes"];
+            participants: components["schemas"]["PlayParticipantsInput"];
+        };
         /** @description Fields to change. Omit a field to leave it unchanged. */
         UpdateEventRequest: {
             title?: components["schemas"]["EventTitle"];
@@ -1492,6 +1617,15 @@ export interface components {
         SetSelectedGamesRequest: {
             /** @description In play order. For a shortlist, each must be a candidate. */
             gameIds: components["schemas"]["Id"][];
+        };
+        /** @description Fields to change. Omit a field to leave it unchanged. `participants` replaces the whole list. */
+        UpdatePlayRequest: {
+            gameId?: components["schemas"]["Id"];
+            /** Format: date-time */
+            playedAt?: string;
+            durationMinutes?: components["schemas"]["PlayDuration"];
+            notes?: components["schemas"]["PlayNotes"];
+            participants?: components["schemas"]["PlayParticipantsInput"];
         };
     };
     responses: {
@@ -1574,6 +1708,7 @@ export interface components {
         EventId: components["schemas"]["Id"];
         OptionId: components["schemas"]["Id"];
         CandidateId: components["schemas"]["Id"];
+        PlayId: components["schemas"]["Id"];
     };
     requestBodies: never;
     headers: {
@@ -2407,6 +2542,71 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listGroupPlays: {
+        parameters: {
+            query?: {
+                /** @description Only plays from this game night. */
+                eventId?: components["schemas"]["Id"];
+                /** @description Only plays of this game. */
+                gameId?: components["schemas"]["Id"];
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `nextCursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of plays. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    logPlay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["GroupId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogPlayRequest"];
+            };
+        };
+        responses: {
+            /** @description The new play. */
+            201: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Play"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getEvent: {
         parameters: {
             query?: never;
@@ -2970,6 +3170,93 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getPlay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playId: components["parameters"]["PlayId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The play. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Play"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deletePlay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                playId: components["parameters"]["PlayId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updatePlay: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description An `ETag` from an earlier response. The update is rejected with `412` if the resource
+                 *     has changed since.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                playId: components["parameters"]["PlayId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["UpdatePlayRequest"];
+                "application/json": components["schemas"]["UpdatePlayRequest"];
+            };
+        };
+        responses: {
+            /** @description The play. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Play"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
         };
     };
 }

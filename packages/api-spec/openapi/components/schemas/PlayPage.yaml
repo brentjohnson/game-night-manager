@@ -1,0 +1,9 @@
+type: object
+required: [items, nextCursor]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Play.yaml
+  nextCursor:
+    $ref: ./Cursor.yaml

@@ -6,6 +6,7 @@ import { StatusChip } from '../../components/StatusChip';
 import { formatWhen } from '../../datetime';
 import { errorMessage } from '../../errors';
 import { DatePoll } from './DatePoll';
+import { canLogPlays, EventPlaysPanel } from '../plays/PlaysPanel';
 import { GamesPanel } from './GamesPanel';
 import { ConfirmDatePanel, HostToolsPanel } from './HostPanels';
 
@@ -90,11 +91,7 @@ export function EventPage({ user }: { user: User }) {
               <p>This game night was cancelled.</p>
             </section>
           )}
-          {event.status === 'completed' && (
-            <section className="tile notice">
-              <p>This game night has been played. Logging plays arrives soon.</p>
-            </section>
-          )}
+          {canLogPlays(event) && <EventPlaysPanel event={event} timeZone={tz} />}
         </div>
         <div className="stack" style={{ gap: 24 }}>
           {event.viewer.isHost && <HostToolsPanel event={event} etag={etag} me={user} />}

@@ -1,0 +1,50 @@
+type: object
+description: One game being played, with who played and how it went.
+required:
+  - id
+  - groupId
+  - event
+  - game
+  - playedAt
+  - durationMinutes
+  - notes
+  - participants
+  - recordedBy
+  - canEdit
+  - createdAt
+  - updatedAt
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  event:
+    oneOf:
+      - $ref: ./PlayEventRef.yaml
+      - type: 'null'
+  game:
+    $ref: ./Game.yaml
+  playedAt:
+    type: string
+    format: date-time
+  durationMinutes:
+    $ref: ./PlayDuration.yaml
+  notes:
+    $ref: ./PlayNotes.yaml
+  participants:
+    type: array
+    items:
+      $ref: ./PlayParticipant.yaml
+  recordedBy:
+    oneOf:
+      - $ref: ./PublicUser.yaml
+      - type: 'null'
+  canEdit:
+    description: The recorder, the game night's host, and the group's owner and admins can edit or delete.
+    type: boolean
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time

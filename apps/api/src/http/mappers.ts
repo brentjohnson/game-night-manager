@@ -8,6 +8,7 @@ import type {
 import type { DashboardEventView, DashboardView } from '../application/dashboard/get-dashboard.js';
 import type { Game } from '../domain/game/game.js';
 import type { Notification } from '../domain/notification/notification.js';
+import type { PlayView } from '../application/plays/shared.js';
 import type { Event } from '../domain/event/event.js';
 import type { Group } from '../domain/group/group.js';
 import type { User } from '../domain/user/user.js';
@@ -375,5 +376,37 @@ export function toDashboardDto(view: DashboardView): Schemas['Dashboard'] {
       nextEvent: nextEvent ? ev(nextEvent) : null,
     })),
     unreadNotificationCount: view.unreadNotificationCount,
+  };
+}
+
+// ---- Plays ----
+
+export const playEtag = (view: PlayView) => `"${view.play.version}"`;
+
+export function toPlayDto({ play, game, event, people, canEdit }: PlayView): Schemas['Play'] {
+  const recorder = play.recordedById ? people.get(play.recordedById) : undefined;
+  return {
+    id: play.id,
+    groupId: play.groupId,
+    event,
+    game: toGameDto(game),
+    playedAt: iso(play.playedAt),
+    durationMinutes: play.durationMinutes,
+    notes: play.notes,
+    participants: play.participants.map((p) => {
+      const user = p.userId ? people.get(p.userId) : undefined;
+      return {
+        user: user ? toPublicUserDto(user) : null,
+        guestName: p.guestName,
+        name: user?.displayName ?? p.guestName ?? 'Former member',
+        score: p.score,
+        position: p.position,
+        isWinner: p.isWinner,
+      };
+    }),
+    recordedBy: recorder ? toPublicUserDto(recorder) : null,
+    canEdit,
+    createdAt: iso(play.createdAt),
+    updatedAt: iso(play.updatedAt),
   };
 }

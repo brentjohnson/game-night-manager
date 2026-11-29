@@ -1,0 +1,21 @@
+type: object
+additionalProperties: false
+required:
+  - gameId
+  - participants
+properties:
+  eventId:
+    description: The game night this was played at. It must have started; a scheduled night is marked completed.
+    $ref: ./Id.yaml
+  gameId:
+    $ref: ./Id.yaml
+  playedAt:
+    description: Defaults to the game night's start, or now.
+    type: string
+    format: date-time
+  durationMinutes:
+    $ref: ./PlayDuration.yaml
+  notes:
+    $ref: ./PlayNotes.yaml
+  participants:
+    $ref: ./PlayParticipantsInput.yaml

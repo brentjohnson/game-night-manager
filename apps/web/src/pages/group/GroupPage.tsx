@@ -7,6 +7,7 @@ import { InvitePanel } from './InvitePanel';
 import { JoinLinksPanel } from './JoinLinksPanel';
 import { MembersPanel } from './MembersPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { GroupPlaysPanel } from '../plays/PlaysPanel';
 
 export function GroupPage({ user }: { user: User }) {
   const { groupId = '' } = useParams();
@@ -51,6 +52,7 @@ export function GroupPage({ user }: { user: User }) {
       <div className="grid-2">
         <div className="stack" style={{ gap: 24 }}>
           <EventsPanel groupId={group.id} me={user} />
+          <GroupPlaysPanel groupId={group.id} timeZone={user.timeZone} />
           {/* Keyed by ETag so the form resets when the group changes underneath it. */}
           {canManage && <SettingsPanel key={etag} group={group} etag={etag} />}
         </div>

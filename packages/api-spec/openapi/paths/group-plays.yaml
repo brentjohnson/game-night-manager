@@ -1,0 +1,64 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: listGroupPlays
+  tags: [Plays]
+  summary: List a group's plays
+  description: Most recently played first.
+  parameters:
+    - name: eventId
+      in: query
+      required: false
+      description: Only plays from this game night.
+      schema:
+        $ref: ../components/schemas/Id.yaml
+    - name: gameId
+      in: query
+      required: false
+      description: Only plays of this game.
+      schema:
+        $ref: ../components/schemas/Id.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/Cursor.yaml
+  responses:
+    '200':
+      description: A page of plays.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PlayPage.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+post:
+  operationId: logPlay
+  tags: [Plays]
+  summary: Log a play
+  description: Any member can log a play, with members of the group and guests as participants.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/LogPlayRequest.yaml
+  responses:
+    '201':
+      description: The new play.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Play.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

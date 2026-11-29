@@ -12,7 +12,8 @@ with a spec-first OpenAPI contract.
 **Status:** Phase 1 (MVP) in progress. Sign-in, onboarding, groups (roles, direct invites,
 join links and codes), event scheduling (drafts, date polls, confirming a date, RSVPs) and game
 selection (host pick, or a shortlist with a thumbs-up vote; custom games) work end to end, as do
-in-app notifications and the home dashboard. BGG game search and play logging come next.
+in-app notifications, the home dashboard, and basic play logging (members and guests, scores,
+places and winners). BGG game search comes next, once API access is approved.
 
 ## Repository layout
 

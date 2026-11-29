@@ -1,0 +1,4 @@
+description: Someone without an account, recorded by name only.
+type: string
+minLength: 1
+maxLength: 50

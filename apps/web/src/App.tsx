@@ -10,6 +10,8 @@ import { Join } from './pages/Join';
 import { Landing } from './pages/Landing';
 import { NewGroup } from './pages/NewGroup';
 import { Onboarding } from './pages/Onboarding';
+import { LogPlay } from './pages/plays/LogPlay';
+import { PlayPage } from './pages/plays/PlayPage';
 
 export function App() {
   const { isLoading, isAuthenticated, error } = useAuth0();
@@ -30,6 +32,8 @@ export function App() {
         <Route path="/groups/:groupId" element={<GroupPage user={me.data} />} />
         <Route path="/groups/:groupId/events/new" element={<NewEvent user={me.data} />} />
         <Route path="/events/:eventId" element={<EventPage user={me.data} />} />
+        <Route path="/groups/:groupId/plays/new" element={<LogPlay user={me.data} />} />
+        <Route path="/plays/:playId" element={<PlayPage user={me.data} />} />
         <Route path="/join" element={<Join />} />
         <Route path="/join/:token" element={<Join />} />
         <Route path="*" element={<Navigate to="/" replace />} />

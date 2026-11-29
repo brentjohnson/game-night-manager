@@ -1,6 +1,7 @@
 import type { Clock } from '../../src/application/ports/clock.js';
 import type { GameRepository } from '../../src/application/ports/game-repository.js';
 import type { NotificationRepository } from '../../src/application/ports/notification-repository.js';
+import type { PlayRepository } from '../../src/application/ports/play-repository.js';
 import {
   StaleEventError,
   type EventRepository,
@@ -24,6 +25,7 @@ import {
 } from '../../src/application/ports/user-repository.js';
 import { Event, type EventProps } from '../../src/domain/event/event.js';
 import { Game, type GameProps } from '../../src/domain/game/game.js';
+import { Play, type PlayProps } from '../../src/domain/play/play.js';
 import {
   Notification,
   type NotificationProps,
@@ -364,6 +366,47 @@ export class InMemoryNotificationRepository implements NotificationRepository {
         n.readAt = now;
       }
     }
+  }
+}
+
+export class InMemoryPlayRepository implements PlayRepository {
+  readonly rows = new Map<string, PlayProps>();
+
+  async findById(_tx: Tx, id: string) {
+    const row = this.rows.get(id);
+    return row ? Play.rehydrate(row) : null;
+  }
+
+  async listForGroup(
+    _tx: Tx,
+    groupId: string,
+    query: { eventId?: string; gameId?: string; limit: number; afterId?: string },
+  ) {
+    const recentFirst = (a: PlayProps, b: PlayProps) =>
+      b.playedAt.getTime() - a.playedAt.getTime() || b.id.localeCompare(a.id);
+    const all = [...this.rows.values()]
+      .filter((p) => p.groupId === groupId)
+      .filter((p) => !query.eventId || p.eventId === query.eventId)
+      .filter((p) => !query.gameId || p.gameId === query.gameId)
+      .sort(recentFirst);
+    const cursor = query.afterId ? this.rows.get(query.afterId) : undefined;
+    return all
+      .filter((p) => !cursor || recentFirst(cursor, p) < 0)
+      .slice(0, query.limit)
+      .map((p) => Play.rehydrate(p));
+  }
+
+  async create(_tx: Tx, play: Play) {
+    this.rows.set(play.id, play.toProps() as PlayProps);
+  }
+
+  async save(_tx: Tx, play: Play) {
+    play.markSaved(play.version + 1);
+    this.rows.set(play.id, play.toProps() as PlayProps);
+  }
+
+  async delete(_tx: Tx, id: string) {
+    this.rows.delete(id);
   }
 }
 

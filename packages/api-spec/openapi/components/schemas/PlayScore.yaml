@@ -1,0 +1,4 @@
+description: A player's score, if the game has one. Decimals are allowed.
+type: [number, 'null']
+minimum: -1000000000
+maximum: 1000000000

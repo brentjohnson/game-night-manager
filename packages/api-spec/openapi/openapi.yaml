@@ -35,6 +35,8 @@ tags:
     description: The game catalog.
   - name: Notifications
     description: In-app notifications.
+  - name: Plays
+    description: Logged plays, with scores and winners.
 paths:
   /me:
     $ref: paths/me.yaml
@@ -78,6 +80,8 @@ paths:
     $ref: paths/join.yaml
   /groups/{groupId}/events:
     $ref: paths/group-events.yaml
+  /groups/{groupId}/plays:
+    $ref: paths/group-plays.yaml
   /events/{eventId}:
     $ref: paths/event.yaml
   /events/{eventId}/publish:
@@ -112,6 +116,8 @@ paths:
     $ref: paths/event-results.yaml
   /events/{eventId}/selected-games:
     $ref: paths/event-selected-games.yaml
+  /plays/{playId}:
+    $ref: paths/play.yaml
 components:
   securitySchemes:
     bearerAuth:

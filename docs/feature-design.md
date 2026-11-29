@@ -289,6 +289,8 @@ On signing in, the user lands on a dashboard with:
   - Notes, optional photo (P2)
 - **Multiple plays per event** are supported (several games in one night, or rematches).
 - Any group member can log plays. Edits are limited to the recorder, the event host, and group admins/owner.
+- A play can be logged against a game night once it has started. Logging the first play of a started, scheduled night marks it completed (the "date passes + plays logged" transition in §4.5.2).
+- Members who have left the group stay on their past plays (BR-5), and can stay when such a play is edited; anyone newly added must be a current member or a guest.
 
 #### 4.8.2 Stats (P1)
 - **Per group:** most played games, play count over time, win leaderboard (wins, plays, win %), per-game leaderboard, high scores, co-op win rate, "last played" per game.

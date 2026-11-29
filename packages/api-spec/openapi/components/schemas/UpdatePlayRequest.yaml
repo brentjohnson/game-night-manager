@@ -1,0 +1,16 @@
+type: object
+description: Fields to change. Omit a field to leave it unchanged. `participants` replaces the whole list.
+additionalProperties: false
+minProperties: 1
+properties:
+  gameId:
+    $ref: ./Id.yaml
+  playedAt:
+    type: string
+    format: date-time
+  durationMinutes:
+    $ref: ./PlayDuration.yaml
+  notes:
+    $ref: ./PlayNotes.yaml
+  participants:
+    $ref: ./PlayParticipantsInput.yaml

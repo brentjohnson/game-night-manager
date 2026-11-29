@@ -1091,3 +1091,75 @@ button.av {
   border-radius: 50%;
   background: var(--red);
 }
+
+/* ---------- Plays ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.chip.toggle {
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 12px;
+  color: var(--ink);
+}
+.chip.toggle[aria-pressed='true'] {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.score-sheet {
+  width: 100%;
+  border-collapse: collapse;
+}
+.score-sheet th,
+.score-sheet td {
+  text-align: left;
+  padding: 6px 4px;
+  border-top: 1.5px solid var(--line);
+  vertical-align: middle;
+}
+.score-sheet thead th {
+  border-top: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.score-sheet input[type='number'] {
+  width: 80px;
+}
+.score-sheet tr.winner th {
+  font-weight: 900;
+}
+.play-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.play-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+.play-list li:first-child .play-item {
+  border-top: 0;
+}
+.play-item:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 520px) {
+  .score-sheet input[type='number'] {
+    width: 60px;
+  }
+}

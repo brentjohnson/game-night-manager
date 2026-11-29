@@ -50,6 +50,13 @@ import {
   MarkNotificationsRead,
 } from './application/notifications/my-notifications.js';
 import { Notifier } from './application/notifications/notifier.js';
+import {
+  DeletePlay,
+  GetPlay,
+  ListGroupPlays,
+  LogPlay,
+  UpdatePlay,
+} from './application/plays/plays.js';
 import type { Clock } from './application/ports/clock.js';
 import type { EventRepository } from './application/ports/event-repository.js';
 import type { GameRepository } from './application/ports/game-repository.js';
@@ -58,6 +65,7 @@ import type { GroupRepository } from './application/ports/group-repository.js';
 import type { IdGenerator } from './application/ports/id-generator.js';
 import type { JoinLinkRepository } from './application/ports/join-link-repository.js';
 import type { NotificationRepository } from './application/ports/notification-repository.js';
+import type { PlayRepository } from './application/ports/play-repository.js';
 import type { SecretTokens } from './application/ports/secret-tokens.js';
 import type { UnitOfWork } from './application/ports/unit-of-work.js';
 import type { UserRepository } from './application/ports/user-repository.js';
@@ -76,6 +84,7 @@ export interface Adapters {
   events: EventRepository;
   games: GameRepository;
   notifications: NotificationRepository;
+  plays: PlayRepository;
   tokens: SecretTokens;
   clock: Clock;
   ids: IdGenerator;
@@ -147,6 +156,12 @@ export function createUseCases(adapters: Adapters) {
     getDashboard: new GetDashboard(a),
     listMyNotifications: new ListMyNotifications(a),
     markNotificationsRead: new MarkNotificationsRead(a),
+
+    logPlay: new LogPlay(a),
+    listGroupPlays: new ListGroupPlays(a),
+    getPlay: new GetPlay(a),
+    updatePlay: new UpdatePlay(a),
+    deletePlay: new DeletePlay(a),
   };
 }
 

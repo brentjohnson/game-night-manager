@@ -1,0 +1,73 @@
+parameters:
+  - $ref: ../components/parameters/PlayId.yaml
+get:
+  operationId: getPlay
+  tags: [Plays]
+  summary: Get a play
+  responses:
+    '200':
+      description: The play.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Play.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+patch:
+  operationId: updatePlay
+  tags: [Plays]
+  summary: Edit a play
+  description: |
+    The recorder, the game night's host, and the group's owner and admins. JSON Merge Patch;
+    supports `If-Match`. Participants who have since left the group can stay; new ones must be
+    members.
+  parameters:
+    - $ref: ../components/parameters/IfMatch.yaml
+  requestBody:
+    required: true
+    content:
+      application/merge-patch+json:
+        schema:
+          $ref: ../components/schemas/UpdatePlayRequest.yaml
+      application/json:
+        schema:
+          $ref: ../components/schemas/UpdatePlayRequest.yaml
+  responses:
+    '200':
+      description: The play.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Play.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '412':
+      $ref: ../components/responses/PreconditionFailed.yaml
+delete:
+  operationId: deletePlay
+  tags: [Plays]
+  summary: Delete a play
+  description: The recorder, the game night's host, and the group's owner and admins.
+  responses:
+    '204':
+      description: Done.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

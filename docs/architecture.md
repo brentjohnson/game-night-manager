@@ -312,7 +312,7 @@ flowchart TB
 | **GroupInvite** | One direct invite | Only pending invites change. One pending invite per user and group. |
 | **JoinLink** | One join link | Hashed secrets. Expired, revoked or used-up links are rejected (BR-8). `use_count` is incremented under a row lock. |
 | **Event** | Event, invitees, date options, availability, RSVPs, game selection (candidates, ballots, selected games) | State machine transitions (feature doc §4.5.2, §4.6.4). Invitees ⊆ group members (checked in the use case through the Group repo). One ballot per voter. Ballot shape matches vote method. |
-| **Play** | Play, participants | At least one participant. Co-op plays have a group result. Scores numeric. |
+| **Play** | Play, participants | 1–30 participants, each a member or a named guest, no duplicates. Not in the future. Winners are ticked, not derived (ties and "no winner" happen). Co-op plays (Phase 3) have a group result. |
 | **Game** | Catalog entry (BGG or custom) | Read-mostly reference data. |
 
 Invites and join links started inside Group but were split out: their invariants don't involve memberships, and keeping them separate means a group command doesn't load the group's whole invite history. Use cases check group roles before touching them.
@@ -472,8 +472,8 @@ erDiagram
 | `ballots` | PK(`event_id`,`user_id`) (BR-10), `method`, `updated_at`. A ballot can have no entries (an approval vote for nothing). |
 | `ballot_entries` | PK(`event_id`,`user_id`,`candidate_id`), FK (`event_id`,`user_id`) → `ballots` and `candidate_id` → `event_candidates`, both cascading. `value` smallint (approval=1, ranked=position, scored=0–5) |
 | `event_selected_games` | PK(`event_id`,`game_id`), `position` |
-| `plays` | `id`, `group_id`, `event_id` null, `game_id`, `played_at`, `duration_minutes`, `is_coop`, `coop_result` enum null, `notes`, `recorded_by`, `created_at` |
-| `play_participants` | `id`, `play_id`, `user_id` null, `guest_name` null (check: exactly one set), `team`, `score` numeric null, `position` null, `is_winner`, `is_new_player` |
+| `plays` | `id`, `group_id`, `event_id` null (set null), `game_id` (restrict), `played_at`, `duration_minutes`, `notes`, `recorded_by_id` null, `created_at`, `updated_at`, `version` (ETag). Index on (`group_id`, `played_at` desc, `id` desc) for keyset paging. Phase 3 adds `is_coop`, `coop_result`. |
+| `play_participants` | PK(`play_id`,`seat`), `seat` = display order, `user_id` null (restrict: account deletion turns the row into a "Former member" guest first), `guest_name` null (check: exactly one set), `score` numeric null, `position` null, `is_winner`. Unique(`play_id`,`user_id`). Phase 3 adds `team`, `is_new_player`. |
 | `play_bgg_syncs` | PK(`play_id`,`user_id`), `status`, `bgg_play_id`, `last_error`, `updated_at` (P2) |
 | `bgg_sync_jobs` | `id`, `user_id`, `kind`, `trigger` enum(`username_set`,`manual`), `status` enum(`queued`,`running`,`succeeded`,`failed`), `error_kind` enum(`upstream`,`user`) null, `stats` jsonb, `error`, timestamps. Index (`user_id`,`created_at`) for the daily-limit count. |
 | `notifications` | `id`, `user_id`, `type`, `payload` jsonb, `read_at`, `created_at`. Index (`user_id`,`read_at`,`created_at desc`). |
