@@ -1,0 +1,4 @@
+description: Free text, or null for none.
+type: [string, 'null']
+maxLength: 2000
+examples: [Bring snacks.]

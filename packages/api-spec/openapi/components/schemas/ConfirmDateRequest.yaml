@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [dateOptionId]
+properties:
+  dateOptionId:
+    $ref: ./Id.yaml

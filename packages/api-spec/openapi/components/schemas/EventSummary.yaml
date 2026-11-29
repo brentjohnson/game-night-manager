@@ -1,0 +1,45 @@
+type: object
+required:
+  - id
+  - groupId
+  - title
+  - status
+  - host
+  - startsAt
+  - endsAt
+  - dateOptionCount
+  - inviteeCount
+  - respondedCount
+  - myRsvp
+  - createdAt
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  title:
+    $ref: ./EventTitle.yaml
+  status:
+    $ref: ./EventStatus.yaml
+  host:
+    $ref: ./PublicUser.yaml
+  startsAt:
+    $ref: ./NullableDateTime.yaml
+  endsAt:
+    $ref: ./NullableDateTime.yaml
+  dateOptionCount:
+    type: integer
+    minimum: 0
+  inviteeCount:
+    type: integer
+    minimum: 1
+  respondedCount:
+    type: integer
+    minimum: 0
+  myRsvp:
+    oneOf:
+      - $ref: ./Rsvp.yaml
+      - type: 'null'
+  createdAt:
+    type: string
+    format: date-time

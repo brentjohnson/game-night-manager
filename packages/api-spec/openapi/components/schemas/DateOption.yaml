@@ -1,0 +1,11 @@
+type: object
+description: One proposed start time, with an optional end.
+required: [id, startsAt, endsAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  startsAt:
+    type: string
+    format: date-time
+  endsAt:
+    $ref: ./NullableDateTime.yaml

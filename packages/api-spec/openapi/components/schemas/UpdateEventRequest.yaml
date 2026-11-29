@@ -1,0 +1,15 @@
+type: object
+description: Fields to change. Omit a field to leave it unchanged.
+additionalProperties: false
+minProperties: 1
+properties:
+  title:
+    $ref: ./EventTitle.yaml
+  description:
+    $ref: ./EventDescription.yaml
+  location:
+    $ref: ./EventLocation.yaml
+  timeZone:
+    $ref: ./TimeZone.yaml
+  availabilityDeadline:
+    $ref: ./NullableDateTime.yaml

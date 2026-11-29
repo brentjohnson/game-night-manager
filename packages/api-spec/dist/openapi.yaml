@@ -27,6 +27,8 @@ tags:
     description: Direct invites sent by a group's owner or admins.
   - name: Join links
     description: Shareable links and short codes for joining a group.
+  - name: Events
+    description: Game nights, their date polls and RSVPs.
 paths:
   /me:
     get:
@@ -575,6 +577,410 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/events:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: listGroupEvents
+      tags:
+        - Events
+      summary: List a group's game nights
+      description: Newest first. `upcoming` covers drafts (yours only), polling and scheduled events; `past` covers completed and cancelled ones.
+      parameters:
+        - $ref: '#/components/parameters/EventScope'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createEvent
+      tags:
+        - Events
+      summary: Create a game night
+      description: Any member may host (BR-2). Saved as a draft unless `publish` is true.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: The new event.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getEvent
+      tags:
+        - Events
+      summary: Get a game night
+      description: Drafts are visible only to their host.
+      responses:
+        '200':
+          description: The event.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateEvent
+      tags:
+        - Events
+      summary: Edit a game night's details
+      description: Host only. JSON Merge Patch; supports `If-Match`.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+      responses:
+        '200':
+          description: The event.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      operationId: deleteEvent
+      tags:
+        - Events
+      summary: Delete a draft
+      description: Host only. Published events are cancelled instead.
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: publishEvent
+      tags:
+        - Events
+      summary: Publish a draft
+      description: Host only. With one date option the event is scheduled straight away; with more, the date poll opens.
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: cancelEvent
+      tags:
+        - Events
+      summary: Cancel a game night
+      description: The host, or the group's owner or an admin (BR-3).
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/complete:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: completeEvent
+      tags:
+        - Events
+      summary: Mark a game night as played
+      description: Host only, once the confirmed start time has passed.
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/invitees:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: replaceEventInvitees
+      tags:
+        - Events
+      summary: Replace the invitee list
+      description: Host only. Invitees must be group members (BR-1). Removed invitees lose their answers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceInviteesRequest'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/date-options:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: addDateOption
+      tags:
+        - Events
+      summary: Propose another date
+      description: Host only, before a date is confirmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DateOptionInput'
+      responses:
+        '201':
+          description: The event, with the new option.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/date-options/{optionId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/OptionId'
+    delete:
+      operationId: removeDateOption
+      tags:
+        - Events
+      summary: Withdraw a proposed date
+      description: Host only, before a date is confirmed. Its answers are deleted.
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/availability:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getEventAvailability
+      tags:
+        - Events
+      summary: See the date poll
+      responses:
+        '200':
+          description: Totals per date option and everyone's answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityTally'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setMyAvailability
+      tags:
+        - Events
+      summary: Mark which dates work for you
+      description: Invitees only, while the date poll is open (BR-4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAvailabilityRequest'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/confirm-date:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: confirmEventDate
+      tags:
+        - Events
+      summary: Confirm the final date
+      description: 'Host only. Pre-fills RSVPs from availability: yes → going, if needed → maybe, no → declined.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmDateRequest'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/rsvp:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: setMyRsvp
+      tags:
+        - Events
+      summary: RSVP
+      description: Invitees only, once a date is confirmed and until the event starts (BR-4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetRsvpRequest'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -1086,6 +1492,419 @@ components:
           $ref: '#/components/schemas/GroupSummary'
         alreadyMember:
           type: boolean
+    EventTitle:
+      type: string
+      minLength: 1
+      maxLength: 100
+      examples:
+        - December Game Night
+    EventStatus:
+      type: string
+      enum:
+        - draft
+        - date_polling
+        - scheduled
+        - completed
+        - cancelled
+      description: |
+        `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
+        straight to `scheduled` (1 option). See feature doc §4.5.2.
+    NullableDateTime:
+      type:
+        - string
+        - 'null'
+      format: date-time
+    Rsvp:
+      type: string
+      enum:
+        - pending
+        - going
+        - maybe
+        - declined
+    EventSummary:
+      type: object
+      required:
+        - id
+        - groupId
+        - title
+        - status
+        - host
+        - startsAt
+        - endsAt
+        - dateOptionCount
+        - inviteeCount
+        - respondedCount
+        - myRsvp
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        title:
+          $ref: '#/components/schemas/EventTitle'
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        host:
+          $ref: '#/components/schemas/PublicUser'
+        startsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        endsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        dateOptionCount:
+          type: integer
+          minimum: 0
+        inviteeCount:
+          type: integer
+          minimum: 1
+        respondedCount:
+          type: integer
+          minimum: 0
+        myRsvp:
+          oneOf:
+            - $ref: '#/components/schemas/Rsvp'
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+    EventPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSummary'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+    EventDescription:
+      description: Free text, or null for none.
+      type:
+        - string
+        - 'null'
+      maxLength: 2000
+      examples:
+        - Bring snacks.
+    EventLocation:
+      description: Free text (an address or "Sam's place"), or null.
+      type:
+        - string
+        - 'null'
+      maxLength: 200
+      examples:
+        - Sam's place
+    DateOptionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - startsAt
+      properties:
+        startsAt:
+          description: Must be in the future.
+          type: string
+          format: date-time
+        endsAt:
+          description: Must be after `startsAt`.
+          $ref: '#/components/schemas/NullableDateTime'
+    CreateEventRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          description: Defaults to "Game Night".
+          $ref: '#/components/schemas/EventTitle'
+        description:
+          $ref: '#/components/schemas/EventDescription'
+        location:
+          $ref: '#/components/schemas/EventLocation'
+        timeZone:
+          description: Defaults to the host's profile time zone.
+          $ref: '#/components/schemas/TimeZone'
+        inviteeIds:
+          description: Group members to invite. Omit to invite everyone. The host is always invited.
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+        dateOptions:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/DateOptionInput'
+        availabilityDeadline:
+          $ref: '#/components/schemas/NullableDateTime'
+        publish:
+          type: boolean
+          default: false
+          description: Publish straight away instead of saving a draft (needs at least one date option).
+    DateOption:
+      type: object
+      description: One proposed start time, with an optional end.
+      required:
+        - id
+        - startsAt
+        - endsAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+    EventInvitee:
+      type: object
+      required:
+        - user
+        - rsvp
+        - answeredAllDates
+      properties:
+        user:
+          $ref: '#/components/schemas/PublicUser'
+        rsvp:
+          $ref: '#/components/schemas/Rsvp'
+        answeredAllDates:
+          type: boolean
+          description: True when they have marked every date option (relevant while polling).
+    Availability:
+      type: string
+      enum:
+        - 'yes'
+        - if_needed
+        - 'no'
+    AvailabilityAnswer:
+      type: object
+      additionalProperties: false
+      required:
+        - dateOptionId
+        - availability
+      properties:
+        dateOptionId:
+          $ref: '#/components/schemas/Id'
+        availability:
+          $ref: '#/components/schemas/Availability'
+    Event:
+      type: object
+      description: A game night, as seen by one group member.
+      required:
+        - id
+        - groupId
+        - groupName
+        - host
+        - title
+        - description
+        - location
+        - timeZone
+        - status
+        - availabilityDeadline
+        - dateOptions
+        - confirmedDateOptionId
+        - startsAt
+        - endsAt
+        - invitees
+        - respondedCount
+        - viewer
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        groupName:
+          $ref: '#/components/schemas/GroupName'
+        host:
+          $ref: '#/components/schemas/PublicUser'
+        title:
+          $ref: '#/components/schemas/EventTitle'
+        description:
+          $ref: '#/components/schemas/EventDescription'
+        location:
+          $ref: '#/components/schemas/EventLocation'
+        timeZone:
+          description: The event's IANA time zone, for display.
+          $ref: '#/components/schemas/TimeZone'
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        availabilityDeadline:
+          description: Shown to invitees as a target. Not enforced automatically yet.
+          $ref: '#/components/schemas/NullableDateTime'
+        dateOptions:
+          description: Sorted by start time.
+          type: array
+          items:
+            $ref: '#/components/schemas/DateOption'
+        confirmedDateOptionId:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+        startsAt:
+          description: Start of the confirmed date option; null until a date is confirmed.
+          $ref: '#/components/schemas/NullableDateTime'
+        endsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        invitees:
+          description: The host first, then by display name.
+          type: array
+          items:
+            $ref: '#/components/schemas/EventInvitee'
+        respondedCount:
+          type: integer
+          minimum: 0
+          description: Invitees who have marked every date option.
+        viewer:
+          type: object
+          description: The caller's relationship to the event.
+          required:
+            - isHost
+            - isInvitee
+            - canCancel
+            - rsvp
+            - availability
+          properties:
+            isHost:
+              type: boolean
+            isInvitee:
+              type: boolean
+            canCancel:
+              type: boolean
+              description: The host, or the group's owner or an admin (moderation).
+            rsvp:
+              description: Null when the caller is not invited.
+              oneOf:
+                - $ref: '#/components/schemas/Rsvp'
+                - type: 'null'
+            availability:
+              description: The caller's answers, one per date option they have marked.
+              type: array
+              items:
+                $ref: '#/components/schemas/AvailabilityAnswer'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateEventRequest:
+      type: object
+      description: Fields to change. Omit a field to leave it unchanged.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          $ref: '#/components/schemas/EventTitle'
+        description:
+          $ref: '#/components/schemas/EventDescription'
+        location:
+          $ref: '#/components/schemas/EventLocation'
+        timeZone:
+          $ref: '#/components/schemas/TimeZone'
+        availabilityDeadline:
+          $ref: '#/components/schemas/NullableDateTime'
+    ReplaceInviteesRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - userIds
+      properties:
+        userIds:
+          description: The full invitee set. The host stays invited even if omitted.
+          type: array
+          maxItems: 200
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+    AvailabilityTally:
+      type: object
+      description: The date poll as a matrix of invitees × date options, with totals.
+      required:
+        - options
+        - bestDateOptionId
+        - rows
+      properties:
+        options:
+          description: Sorted by start time.
+          type: array
+          items:
+            type: object
+            required:
+              - dateOption
+              - 'yes'
+              - ifNeeded
+              - 'no'
+              - noResponse
+            properties:
+              dateOption:
+                $ref: '#/components/schemas/DateOption'
+              'yes':
+                type: integer
+                minimum: 0
+              ifNeeded:
+                type: integer
+                minimum: 0
+              'no':
+                type: integer
+                minimum: 0
+              noResponse:
+                type: integer
+                minimum: 0
+        bestDateOptionId:
+          description: |
+            Advisory: most yes, then fewest no, then most if-needed, then earliest. Null when there
+            are no date options. The host always confirms manually.
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+        rows:
+          description: One row per invitee, in the same order as the event's invitees.
+          type: array
+          items:
+            type: object
+            required:
+              - user
+              - answers
+            properties:
+              user:
+                $ref: '#/components/schemas/PublicUser'
+              answers:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailabilityAnswer'
+    SetAvailabilityRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - answers
+      properties:
+        answers:
+          description: Replaces all of the caller's answers. Date options left out become unanswered.
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/AvailabilityAnswer'
+    ConfirmDateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - dateOptionId
+      properties:
+        dateOptionId:
+          $ref: '#/components/schemas/Id'
+    SetRsvpRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - rsvp
+      properties:
+        rsvp:
+          type: string
+          enum:
+            - going
+            - maybe
+            - declined
   responses:
     Unauthorized:
       description: Missing or invalid access token.
@@ -1188,6 +2007,28 @@ components:
         minLength: 8
         maxLength: 64
         pattern: ^[A-Za-z0-9_-]+$
+    EventScope:
+      name: scope
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+          - upcoming
+          - past
+        default: upcoming
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    OptionId:
+      name: optionId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
   headers:
     ETag:
       description: Version tag of the resource. Send it back in `If-Match` to update safely.

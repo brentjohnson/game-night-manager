@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import { createTokenVerifier } from './infrastructure/auth/token-verifier.js';
 import { createDatabase } from './infrastructure/db/client.js';
 import { DrizzleUnitOfWork } from './infrastructure/db/unit-of-work.js';
+import { DrizzleEventRepository } from './infrastructure/repositories/drizzle-event-repository.js';
 import { DrizzleGroupInviteRepository } from './infrastructure/repositories/drizzle-group-invite-repository.js';
 import { DrizzleGroupRepository } from './infrastructure/repositories/drizzle-group-repository.js';
 import { DrizzleJoinLinkRepository } from './infrastructure/repositories/drizzle-join-link-repository.js';
@@ -33,6 +34,7 @@ export function createContainer(config: Config) {
       groups: new DrizzleGroupRepository(),
       invites: new DrizzleGroupInviteRepository(),
       joinLinks: new DrizzleJoinLinkRepository(),
+      events: new DrizzleEventRepository(),
       tokens: cryptoSecretTokens,
       clock: systemClock,
       ids,

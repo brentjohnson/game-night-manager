@@ -1,0 +1,19 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+  - $ref: ../components/parameters/OptionId.yaml
+delete:
+  operationId: removeDateOption
+  tags: [Events]
+  summary: Withdraw a proposed date
+  description: 'Host only, before a date is confirmed. Its answers are deleted.'
+  responses:
+    '204':
+      description: Done.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

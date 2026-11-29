@@ -1,0 +1,22 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: completeEvent
+  tags: [Events]
+  summary: Mark a game night as played
+  description: 'Host only, once the confirmed start time has passed.'
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

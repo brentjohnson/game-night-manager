@@ -12,6 +12,12 @@ export type GroupInvite = Schemas['GroupInvite'];
 export type MyGroupInvite = Schemas['MyGroupInvite'];
 export type JoinLink = Schemas['JoinLink'];
 export type CreatedJoinLink = Schemas['CreatedJoinLink'];
+export type GameEvent = Schemas['Event'];
+export type EventSummary = Schemas['EventSummary'];
+export type EventStatus = Schemas['EventStatus'];
+export type Availability = Schemas['Availability'];
+export type Rsvp = Schemas['Rsvp'];
+export type AvailabilityTally = Schemas['AvailabilityTally'];
 export type Problem = Schemas['Problem'];
 export type ApiClient = Client<paths>;
 

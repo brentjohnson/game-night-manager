@@ -2,6 +2,8 @@ import { useAuth0 } from '@auth0/auth0-react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useMe } from './api/me';
 import { AppShell } from './components/AppShell';
+import { EventPage } from './pages/events/EventPage';
+import { NewEvent } from './pages/events/NewEvent';
 import { GroupPage } from './pages/group/GroupPage';
 import { Home } from './pages/Home';
 import { Join } from './pages/Join';
@@ -26,6 +28,8 @@ export function App() {
         <Route path="/" element={<Home user={me.data} />} />
         <Route path="/groups/new" element={<NewGroup />} />
         <Route path="/groups/:groupId" element={<GroupPage user={me.data} />} />
+        <Route path="/groups/:groupId/events/new" element={<NewEvent user={me.data} />} />
+        <Route path="/events/:eventId" element={<EventPage user={me.data} />} />
         <Route path="/join" element={<Join />} />
         <Route path="/join/:token" element={<Join />} />
         <Route path="*" element={<Navigate to="/" replace />} />

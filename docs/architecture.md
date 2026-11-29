@@ -163,7 +163,7 @@ flowchart LR
 | Pagination | Cursor-based: `?limit=25&cursor=…` → `{ "items": [...], "nextCursor": "…" \| null }`. Small bounded sub-collections of one resource (a group's members, invites, join links) return `{ "items": [...] }` without a cursor. |
 | Errors | **RFC 9457** `application/problem+json` with extra `code` (machine-readable, e.g. `GROUP_NOT_FOUND`, `VOTING_CLOSED`) and `errors[]` for validation details. |
 | Partial updates | `PATCH` with JSON Merge Patch semantics (`application/merge-patch+json`). |
-| Concurrency | `ETag` + `If-Match` on event and group updates. Mismatch returns `412`. (Good practice and good learning; low cost.) |
+| Concurrency | `ETag` + `If-Match` on event and group updates. Mismatch returns `412`. (Good practice and good learning; low cost.) An event's ETag tracks host edits only: invitees' availability and RSVPs don't change it, so answering a poll never invalidates the host's edit form. |
 | Auth | `Authorization: Bearer <Auth0 access token>` on every endpoint except `/health*`. |
 | Not found vs forbidden | Resources in groups you're not a member of return **404** (don't leak existence). A member lacking a role gets **403**. |
 | Async operations | Long-running BGG work returns `202 Accepted` with a job resource (`/me/bgg/sync-jobs/{id}`) to poll. |
@@ -319,6 +319,8 @@ Invites and join links started inside Group but were split out: their invariants
 
 Event is the largest aggregate. At this scale, loading the whole event with its children per command is fine and keeps invariants simple. Revisit if events ever grow large.
 
+Every event command locks the event row (`SELECT … FOR UPDATE`) for its transaction, so concurrent poll answers serialize instead of overwriting each other. Host commands save the whole aggregate and bump `version`; invitee commands (availability, RSVP) save only that invitee's rows and leave `version` alone. When a member leaves a group (BR-5), open events they host are cancelled and they are dropped from the rest. Availability deadlines are shown but not enforced yet; the host closes the poll by confirming a date.
+
 **Vote tallying** uses the strategy pattern:
 
 ```ts
@@ -460,10 +462,10 @@ erDiagram
 | `games` | `id`, `bgg_id` int unique null, `name`, `year`, `min_players`, `max_players`, `min_playtime`, `max_playtime`, `weight` numeric, `thumbnail_url`, `image_url`, `is_custom`, `created_by` null, `metadata_refreshed_at` |
 | `collection_entries` | PK(`user_id`,`game_id`), `source` enum(`bgg`,`manual`), `bgg_status` jsonb, `added_at` |
 | `list_entries` | PK(`user_id`,`list_type`,`game_id`), `list_type` enum(`top10`,`want_to_play`), `rank` smallint null. Unique(`user_id`,`list_type`,`rank`) where rank is not null. |
-| `events` | `id`, `group_id`, `host_id`, `title`, `description`, `location`, `time_zone`, `status` enum(`draft`,`date_polling`,`scheduled`,`completed`,`cancelled`), `availability_deadline`, `confirmed_date_option_id` null, `game_mode` enum, `vote_method` enum null, `game_selection_status` enum(`not_started`,`suggesting`,`voting`,`decided`), `suggestions_deadline`, `voting_deadline`, `live_results` bool, `version` int (ETag), timestamps |
+| `events` | `id`, `group_id`, `host_id`, `title`, `description`, `location`, `time_zone`, `status` enum(`draft`,`date_polling`,`scheduled`,`completed`,`cancelled`), `availability_deadline`, `confirmed_date_option_id` null, `game_mode` enum, `vote_method` enum null, `game_selection_status` enum(`not_started`,`suggesting`,`voting`,`decided`), `suggestions_deadline`, `voting_deadline`, `live_results` bool, `version` int (ETag), timestamps. Index on (`group_id`,`status`). `confirmed_date_option_id` has no FK (the options are rewritten on host saves); the aggregate keeps it valid. Game selection columns arrive with that slice. |
 | `event_invitees` | PK(`event_id`,`user_id`), `rsvp` enum(`pending`,`going`,`maybe`,`declined`), `rsvp_at` |
 | `event_date_options` | `id`, `event_id`, `starts_at` timestamptz, `ends_at` null |
-| `availability_responses` | PK(`date_option_id`,`user_id`), `availability` enum(`yes`,`if_needed`,`no`), `updated_at` |
+| `availability_responses` | PK(`date_option_id`,`user_id`), `event_id` FK (indexed, for loading an event's answers in one query), `availability` enum(`yes`,`if_needed`,`no`), `updated_at` |
 | `event_candidates` | `id`, `event_id`, `game_id`, `suggested_by`, `created_at`. Unique(`event_id`,`game_id`). |
 | `ballots` | `id`, `event_id`, `user_id`, `method`, `updated_at`. Unique(`event_id`,`user_id`). |
 | `ballot_entries` | PK(`ballot_id`,`candidate_id`), `value` smallint (approval=1, ranked=position, scored=0–5) |

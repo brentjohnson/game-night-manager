@@ -133,3 +133,86 @@ export const groupJoinLinks = pgTable(
   },
   (t) => [index().on(t.groupId)],
 );
+
+export const eventStatus = pgEnum('event_status', [
+  'draft',
+  'date_polling',
+  'scheduled',
+  'completed',
+  'cancelled',
+]);
+export const availability = pgEnum('availability', ['yes', 'if_needed', 'no']);
+export const rsvp = pgEnum('rsvp', ['pending', 'going', 'maybe', 'declined']);
+
+export const events = pgTable(
+  'events',
+  {
+    id: uuid().primaryKey(),
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    hostId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    description: text(),
+    location: text(),
+    /** IANA zone for display; all instants are stored in UTC (BR-11). */
+    timeZone: text().notNull(),
+    status: eventStatus().notNull().default('draft'),
+    availabilityDeadline: timestamp({ withTimezone: true }),
+    /** One of this event's date options (not a FK, to avoid a cycle with event_date_options). */
+    confirmedDateOptionId: uuid(),
+    ...timestamps,
+    /** Optimistic-concurrency counter for host edits. Exposed as the ETag. */
+    version: integer().notNull().default(0),
+  },
+  (t) => [index().on(t.groupId, t.status)],
+);
+
+export const eventDateOptions = pgTable(
+  'event_date_options',
+  {
+    id: uuid().primaryKey(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    startsAt: timestamp({ withTimezone: true }).notNull(),
+    endsAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.eventId)],
+);
+
+export const eventInvitees = pgTable(
+  'event_invitees',
+  {
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    rsvp: rsvp().notNull().default('pending'),
+    rsvpAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index().on(t.userId)],
+);
+
+export const availabilityResponses = pgTable(
+  'availability_responses',
+  {
+    dateOptionId: uuid()
+      .notNull()
+      .references(() => eventDateOptions.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Denormalized so a whole event's answers load with one indexed query. */
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    availability: availability().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.dateOptionId, t.userId] }), index().on(t.eventId)],
+);

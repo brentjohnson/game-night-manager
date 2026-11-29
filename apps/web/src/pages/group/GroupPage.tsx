@@ -2,6 +2,7 @@ import type { User } from '@gnm/api-client';
 import { Link, useParams } from 'react-router';
 import { useGroup } from '../../api/groups';
 import { errorMessage } from '../../errors';
+import { EventsPanel } from './EventsPanel';
 import { InvitePanel } from './InvitePanel';
 import { JoinLinksPanel } from './JoinLinksPanel';
 import { MembersPanel } from './MembersPanel';
@@ -40,16 +41,16 @@ export function GroupPage({ user }: { user: User }) {
           <h1>{group.name}</h1>
           {group.description && <p className="muted">{group.description}</p>}
         </div>
+        <div className="row">
+          <Link className="btn" to={`/groups/${group.id}/events/new`}>
+            New game night
+          </Link>
+        </div>
       </div>
 
       <div className="grid-2">
         <div className="stack" style={{ gap: 24 }}>
-          <section className="tile stack">
-            <div className="tile-head">
-              <h2>Game nights</h2>
-            </div>
-            <p className="muted">Scheduling game nights is coming next.</p>
-          </section>
+          <EventsPanel groupId={group.id} me={user} />
           {/* Keyed by ETag so the form resets when the group changes underneath it. */}
           {canManage && <SettingsPanel key={etag} group={group} etag={etag} />}
         </div>

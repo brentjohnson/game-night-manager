@@ -1,5 +1,10 @@
 import type { Clock } from '../../src/application/ports/clock.js';
 import {
+  StaleEventError,
+  type EventRepository,
+  type EventScope,
+} from '../../src/application/ports/event-repository.js';
+import {
   InviteAlreadyPendingError,
   type GroupInviteRepository,
 } from '../../src/application/ports/group-invite-repository.js';
@@ -15,6 +20,7 @@ import {
   UsernameTakenError,
   type UserRepository,
 } from '../../src/application/ports/user-repository.js';
+import { Event, type EventProps } from '../../src/domain/event/event.js';
 import { Group, type GroupProps } from '../../src/domain/group/group.js';
 import { GroupInvite, type GroupInviteProps } from '../../src/domain/group/group-invite.js';
 import { JoinLink, type JoinLinkProps } from '../../src/domain/group/join-link.js';
@@ -179,6 +185,69 @@ export class InMemoryJoinLinkRepository implements JoinLinkRepository {
 
   async save(_tx: Tx, link: JoinLink) {
     this.rows.set(link.id, { ...link.toProps() });
+  }
+}
+
+export class InMemoryEventRepository implements EventRepository {
+  readonly rows = new Map<string, EventProps>();
+
+  async findById(_tx: Tx, id: string) {
+    const row = this.rows.get(id);
+    return row ? Event.rehydrate(row) : null;
+  }
+
+  async listForGroup(
+    _tx: Tx,
+    groupId: string,
+    query: { viewerId: string; scope: EventScope; limit: number; afterId?: string },
+  ) {
+    const upcoming = ['draft', 'date_polling', 'scheduled'];
+    return [...this.rows.values()]
+      .filter((e) => e.groupId === groupId)
+      .filter((e) => upcoming.includes(e.status) === (query.scope === 'upcoming'))
+      .filter((e) => e.status !== 'draft' || e.hostId === query.viewerId)
+      .filter((e) => !query.afterId || e.id < query.afterId)
+      .sort(newestFirst)
+      .slice(0, query.limit)
+      .map((e) => Event.rehydrate(e));
+  }
+
+  async listOpenForGroup(_tx: Tx, groupId: string) {
+    return [...this.rows.values()]
+      .filter(
+        (e) => e.groupId === groupId && ['draft', 'date_polling', 'scheduled'].includes(e.status),
+      )
+      .map((e) => Event.rehydrate(e));
+  }
+
+  async create(_tx: Tx, event: Event) {
+    this.rows.set(event.id, event.toProps() as EventProps);
+  }
+
+  async save(_tx: Tx, event: Event) {
+    const current = this.rows.get(event.id);
+    if (!current || current.version !== event.version) throw new StaleEventError(event.id);
+    event.markSaved(event.version + 1);
+    this.rows.set(event.id, event.toProps() as EventProps);
+  }
+
+  async saveResponses(_tx: Tx, event: Event, userId: string) {
+    const current = this.rows.get(event.id)!;
+    const next = event.toProps();
+    this.rows.set(event.id, {
+      ...current,
+      invitees: current.invitees.map((i) =>
+        i.userId === userId ? { ...next.invitees.find((n) => n.userId === userId)! } : i,
+      ),
+      availability: [
+        ...current.availability.filter((a) => a.userId !== userId),
+        ...next.availability.filter((a) => a.userId === userId),
+      ],
+    });
+  }
+
+  async delete(_tx: Tx, id: string) {
+    this.rows.delete(id);
   }
 }
 

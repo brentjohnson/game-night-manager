@@ -27,6 +27,8 @@ tags:
     description: Direct invites sent by a group's owner or admins.
   - name: Join links
     description: Shareable links and short codes for joining a group.
+  - name: Events
+    description: Game nights, their date polls and RSVPs.
 paths:
   /me:
     $ref: paths/me.yaml
@@ -58,6 +60,28 @@ paths:
     $ref: paths/group-join-link.yaml
   /join/{token}:
     $ref: paths/join.yaml
+  /groups/{groupId}/events:
+    $ref: paths/group-events.yaml
+  /events/{eventId}:
+    $ref: paths/event.yaml
+  /events/{eventId}/publish:
+    $ref: paths/event-publish.yaml
+  /events/{eventId}/cancel:
+    $ref: paths/event-cancel.yaml
+  /events/{eventId}/complete:
+    $ref: paths/event-complete.yaml
+  /events/{eventId}/invitees:
+    $ref: paths/event-invitees.yaml
+  /events/{eventId}/date-options:
+    $ref: paths/event-date-options.yaml
+  /events/{eventId}/date-options/{optionId}:
+    $ref: paths/event-date-option.yaml
+  /events/{eventId}/availability:
+    $ref: paths/event-availability.yaml
+  /events/{eventId}/confirm-date:
+    $ref: paths/event-confirm-date.yaml
+  /events/{eventId}/rsvp:
+    $ref: paths/event-rsvp.yaml
 components:
   securitySchemes:
     bearerAuth:

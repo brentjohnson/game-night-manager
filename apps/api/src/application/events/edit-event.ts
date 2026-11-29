@@ -1,0 +1,78 @@
+import type { Actor } from '../auth.js';
+import { assertIsHost } from '../authz/event-policy.js';
+import { NotFoundError } from '../errors.js';
+import type { IdGenerator } from '../ports/id-generator.js';
+import { assertMembers, runEventCommand, type EventDeps } from './shared.js';
+import type { EventView } from './views.js';
+
+export interface UpdateEventCommand {
+  eventId: string;
+  title?: string;
+  description?: string | null;
+  location?: string | null;
+  timeZone?: string;
+  availabilityDeadline?: Date | null;
+  /** From If-Match. */
+  expectedVersion?: number;
+}
+
+export class UpdateEvent {
+  constructor(private readonly deps: EventDeps) {}
+
+  execute(actor: Actor, cmd: UpdateEventCommand): Promise<EventView> {
+    const { eventId, expectedVersion, ...changes } = cmd;
+    return runEventCommand(
+      this.deps,
+      actor,
+      eventId,
+      ({ event, now }) => {
+        assertIsHost(event, actor);
+        event.edit(changes, now);
+      },
+      { expectedVersion },
+    );
+  }
+}
+
+export class ReplaceInvitees {
+  constructor(private readonly deps: EventDeps) {}
+
+  execute(actor: Actor, cmd: { eventId: string; userIds: string[] }): Promise<EventView> {
+    return runEventCommand(this.deps, actor, cmd.eventId, ({ event, group, now }) => {
+      assertIsHost(event, actor);
+      assertMembers(group, cmd.userIds);
+      event.setInvitees(cmd.userIds, now);
+    });
+  }
+}
+
+export class AddDateOption {
+  constructor(private readonly deps: EventDeps & { ids: IdGenerator }) {}
+
+  execute(
+    actor: Actor,
+    cmd: { eventId: string; startsAt: Date; endsAt?: Date | null },
+  ): Promise<EventView> {
+    return runEventCommand(this.deps, actor, cmd.eventId, ({ event, now }) => {
+      assertIsHost(event, actor);
+      event.addDateOption(
+        { id: this.deps.ids.newId(), startsAt: cmd.startsAt, endsAt: cmd.endsAt ?? null },
+        now,
+      );
+    });
+  }
+}
+
+export class RemoveDateOption {
+  constructor(private readonly deps: EventDeps) {}
+
+  async execute(actor: Actor, cmd: { eventId: string; optionId: string }): Promise<void> {
+    await runEventCommand(this.deps, actor, cmd.eventId, ({ event, now }) => {
+      assertIsHost(event, actor);
+      if (!event.dateOptions.some((o) => o.id === cmd.optionId)) {
+        throw new NotFoundError('DATE_OPTION_NOT_FOUND', 'That date is not part of this event.');
+      }
+      event.removeDateOption(cmd.optionId, now);
+    });
+  }
+}

@@ -1,0 +1,30 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: addDateOption
+  tags: [Events]
+  summary: Propose another date
+  description: 'Host only, before a date is confirmed.'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/DateOptionInput.yaml
+  responses:
+    '201':
+      description: The event, with the new option.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

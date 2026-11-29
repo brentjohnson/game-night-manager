@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { VerifyAccessToken } from '../application/auth.js';
 import type { UseCases } from '../use-cases.js';
+import { eventHandlers } from './handlers/events.js';
 import { groupHandlers } from './handlers/groups.js';
 import { inviteHandlers } from './handlers/invites.js';
 import { joinLinkHandlers } from './handlers/join-links.js';
@@ -76,6 +77,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...groupHandlers(deps.useCases),
     ...inviteHandlers(deps.useCases),
     ...joinLinkHandlers(deps.useCases),
+    ...eventHandlers(deps.useCases),
   } satisfies ServiceHandlers;
 
   await app.register(openapiGlue, {

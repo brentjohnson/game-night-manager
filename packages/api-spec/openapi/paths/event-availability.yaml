@@ -1,0 +1,45 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+get:
+  operationId: getEventAvailability
+  tags: [Events]
+  summary: See the date poll
+  responses:
+    '200':
+      description: Totals per date option and everyone's answers.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AvailabilityTally.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+put:
+  operationId: setMyAvailability
+  tags: [Events]
+  summary: Mark which dates work for you
+  description: 'Invitees only, while the date poll is open (BR-4).'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/SetAvailabilityRequest.yaml
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

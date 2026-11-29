@@ -1,3 +1,20 @@
+import { CreateEvent } from './application/events/create-event.js';
+import {
+  AddDateOption,
+  RemoveDateOption,
+  ReplaceInvitees,
+  UpdateEvent,
+} from './application/events/edit-event.js';
+import { GetAvailability, GetEvent } from './application/events/get-event.js';
+import {
+  CancelEvent,
+  CompleteEvent,
+  ConfirmDate,
+  DeleteEvent,
+  PublishEvent,
+} from './application/events/lifecycle.js';
+import { ListGroupEvents } from './application/events/list-group-events.js';
+import { SetAvailability, SetRsvp } from './application/events/responses.js';
 import { ChangeMemberRole } from './application/groups/change-member-role.js';
 import { CreateGroup } from './application/groups/create-group.js';
 import { DeleteGroup } from './application/groups/delete-group.js';
@@ -18,6 +35,7 @@ import { ListJoinLinks } from './application/join-links/list-join-links.js';
 import { PreviewJoinLink } from './application/join-links/preview-join-link.js';
 import { RevokeJoinLink } from './application/join-links/revoke-join-link.js';
 import type { Clock } from './application/ports/clock.js';
+import type { EventRepository } from './application/ports/event-repository.js';
 import type { GroupInviteRepository } from './application/ports/group-invite-repository.js';
 import type { GroupRepository } from './application/ports/group-repository.js';
 import type { IdGenerator } from './application/ports/id-generator.js';
@@ -37,6 +55,7 @@ export interface Adapters {
   groups: GroupRepository;
   invites: GroupInviteRepository;
   joinLinks: JoinLinkRepository;
+  events: EventRepository;
   tokens: SecretTokens;
   clock: Clock;
   ids: IdGenerator;
@@ -75,6 +94,22 @@ export function createUseCases(a: Adapters) {
     revokeJoinLink: new RevokeJoinLink(a),
     previewJoinLink: new PreviewJoinLink(a),
     joinGroup: new JoinGroup(a),
+
+    createEvent: new CreateEvent(a),
+    listGroupEvents: new ListGroupEvents(a),
+    getEvent: new GetEvent(a),
+    updateEvent: new UpdateEvent(a),
+    deleteEvent: new DeleteEvent(a),
+    publishEvent: new PublishEvent(a),
+    cancelEvent: new CancelEvent(a),
+    completeEvent: new CompleteEvent(a),
+    replaceInvitees: new ReplaceInvitees(a),
+    addDateOption: new AddDateOption(a),
+    removeDateOption: new RemoveDateOption(a),
+    getAvailability: new GetAvailability(a),
+    setAvailability: new SetAvailability(a),
+    confirmDate: new ConfirmDate(a),
+    setRsvp: new SetRsvp(a),
   };
 }
 

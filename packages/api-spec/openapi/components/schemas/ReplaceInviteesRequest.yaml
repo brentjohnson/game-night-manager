@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [userIds]
+properties:
+  userIds:
+    description: The full invitee set. The host stays invited even if omitted.
+    type: array
+    maxItems: 200
+    uniqueItems: true
+    items:
+      $ref: ./Id.yaml

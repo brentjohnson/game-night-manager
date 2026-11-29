@@ -1,0 +1,30 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: confirmEventDate
+  tags: [Events]
+  summary: Confirm the final date
+  description: 'Host only. Pre-fills RSVPs from availability: yes → going, if needed → maybe, no → declined.'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/ConfirmDateRequest.yaml
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

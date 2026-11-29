@@ -1,0 +1,96 @@
+type: object
+description: A game night, as seen by one group member.
+required:
+  - id
+  - groupId
+  - groupName
+  - host
+  - title
+  - description
+  - location
+  - timeZone
+  - status
+  - availabilityDeadline
+  - dateOptions
+  - confirmedDateOptionId
+  - startsAt
+  - endsAt
+  - invitees
+  - respondedCount
+  - viewer
+  - createdAt
+  - updatedAt
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  groupName:
+    $ref: ./GroupName.yaml
+  host:
+    $ref: ./PublicUser.yaml
+  title:
+    $ref: ./EventTitle.yaml
+  description:
+    $ref: ./EventDescription.yaml
+  location:
+    $ref: ./EventLocation.yaml
+  timeZone:
+    description: The event's IANA time zone, for display.
+    $ref: ./TimeZone.yaml
+  status:
+    $ref: ./EventStatus.yaml
+  availabilityDeadline:
+    description: Shown to invitees as a target. Not enforced automatically yet.
+    $ref: ./NullableDateTime.yaml
+  dateOptions:
+    description: Sorted by start time.
+    type: array
+    items:
+      $ref: ./DateOption.yaml
+  confirmedDateOptionId:
+    oneOf:
+      - $ref: ./Id.yaml
+      - type: 'null'
+  startsAt:
+    description: Start of the confirmed date option; null until a date is confirmed.
+    $ref: ./NullableDateTime.yaml
+  endsAt:
+    $ref: ./NullableDateTime.yaml
+  invitees:
+    description: The host first, then by display name.
+    type: array
+    items:
+      $ref: ./EventInvitee.yaml
+  respondedCount:
+    type: integer
+    minimum: 0
+    description: Invitees who have marked every date option.
+  viewer:
+    type: object
+    description: The caller's relationship to the event.
+    required: [isHost, isInvitee, canCancel, rsvp, availability]
+    properties:
+      isHost:
+        type: boolean
+      isInvitee:
+        type: boolean
+      canCancel:
+        type: boolean
+        description: The host, or the group's owner or an admin (moderation).
+      rsvp:
+        description: Null when the caller is not invited.
+        oneOf:
+          - $ref: ./Rsvp.yaml
+          - type: 'null'
+      availability:
+        description: The caller's answers, one per date option they have marked.
+        type: array
+        items:
+          $ref: ./AvailabilityAnswer.yaml
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time

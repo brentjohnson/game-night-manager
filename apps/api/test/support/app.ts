@@ -3,6 +3,7 @@ import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifie
 import { cryptoSecretTokens } from '../../src/infrastructure/system.js';
 import { createUseCases } from '../../src/use-cases.js';
 import {
+  InMemoryEventRepository,
   InMemoryGroupInviteRepository,
   InMemoryGroupRepository,
   InMemoryJoinLinkRepository,
@@ -21,6 +22,7 @@ export async function buildTestApp() {
     groups: new InMemoryGroupRepository(),
     invites: new InMemoryGroupInviteRepository(),
     joinLinks: new InMemoryJoinLinkRepository(),
+    events: new InMemoryEventRepository(),
     tokens: cryptoSecretTokens,
     clock: mutableClock(),
     ids: sequentialIds(),

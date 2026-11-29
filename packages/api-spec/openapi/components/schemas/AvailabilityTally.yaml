@@ -1,0 +1,45 @@
+type: object
+description: The date poll as a matrix of invitees × date options, with totals.
+required: [options, bestDateOptionId, rows]
+properties:
+  options:
+    description: Sorted by start time.
+    type: array
+    items:
+      type: object
+      required: [dateOption, yes, ifNeeded, 'no', noResponse]
+      properties:
+        dateOption:
+          $ref: ./DateOption.yaml
+        'yes':
+          type: integer
+          minimum: 0
+        ifNeeded:
+          type: integer
+          minimum: 0
+        'no':
+          type: integer
+          minimum: 0
+        noResponse:
+          type: integer
+          minimum: 0
+  bestDateOptionId:
+    description: |
+      Advisory: most yes, then fewest no, then most if-needed, then earliest. Null when there
+      are no date options. The host always confirms manually.
+    oneOf:
+      - $ref: ./Id.yaml
+      - type: 'null'
+  rows:
+    description: One row per invitee, in the same order as the event's invitees.
+    type: array
+    items:
+      type: object
+      required: [user, answers]
+      properties:
+        user:
+          $ref: ./PublicUser.yaml
+        answers:
+          type: array
+          items:
+            $ref: ./AvailabilityAnswer.yaml

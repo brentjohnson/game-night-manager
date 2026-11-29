@@ -1,0 +1,4 @@
+description: Free text (an address or "Sam's place"), or null.
+type: [string, 'null']
+maxLength: 200
+examples: [Sam's place]

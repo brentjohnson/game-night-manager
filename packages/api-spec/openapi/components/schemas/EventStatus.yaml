@@ -1,0 +1,5 @@
+type: string
+enum: [draft, date_polling, scheduled, completed, cancelled]
+description: |
+  `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
+  straight to `scheduled` (1 option). See feature doc §4.5.2.

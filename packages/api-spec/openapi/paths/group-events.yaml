@@ -1,0 +1,53 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: listGroupEvents
+  tags: [Events]
+  summary: List a group's game nights
+  description: 'Newest first. `upcoming` covers drafts (yours only), polling and scheduled events; `past` covers completed and cancelled ones.'
+  parameters:
+    - $ref: ../components/parameters/EventScope.yaml
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/Cursor.yaml
+  responses:
+    '200':
+      description: A page of events.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/EventPage.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+post:
+  operationId: createEvent
+  tags: [Events]
+  summary: Create a game night
+  description: 'Any member may host (BR-2). Saved as a draft unless `publish` is true.'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateEventRequest.yaml
+  responses:
+    '201':
+      description: The new event.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

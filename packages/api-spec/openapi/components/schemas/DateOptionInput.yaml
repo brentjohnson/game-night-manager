@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [startsAt]
+properties:
+  startsAt:
+    description: Must be in the future.
+    type: string
+    format: date-time
+  endsAt:
+    description: Must be after `startsAt`.
+    $ref: ./NullableDateTime.yaml

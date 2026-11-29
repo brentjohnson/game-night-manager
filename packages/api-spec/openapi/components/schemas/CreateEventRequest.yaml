@@ -1,0 +1,31 @@
+type: object
+additionalProperties: false
+properties:
+  title:
+    description: Defaults to "Game Night".
+    $ref: ./EventTitle.yaml
+  description:
+    $ref: ./EventDescription.yaml
+  location:
+    $ref: ./EventLocation.yaml
+  timeZone:
+    description: Defaults to the host's profile time zone.
+    $ref: ./TimeZone.yaml
+  inviteeIds:
+    description: Group members to invite. Omit to invite everyone. The host is always invited.
+    type: array
+    maxItems: 200
+    uniqueItems: true
+    items:
+      $ref: ./Id.yaml
+  dateOptions:
+    type: array
+    maxItems: 10
+    items:
+      $ref: ./DateOptionInput.yaml
+  availabilityDeadline:
+    $ref: ./NullableDateTime.yaml
+  publish:
+    type: boolean
+    default: false
+    description: Publish straight away instead of saving a draft (needs at least one date option).

@@ -1,0 +1,22 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: cancelEvent
+  tags: [Events]
+  summary: Cancel a game night
+  description: "The host, or the group's owner or an admin (BR-3)."
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

@@ -1,0 +1,10 @@
+type: object
+additionalProperties: false
+required: [answers]
+properties:
+  answers:
+    description: Replaces all of the caller's answers. Date options left out become unanswered.
+    type: array
+    maxItems: 10
+    items:
+      $ref: ./AvailabilityAnswer.yaml

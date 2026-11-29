@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [dateOptionId, availability]
+properties:
+  dateOptionId:
+    $ref: ./Id.yaml
+  availability:
+    $ref: ./Availability.yaml
