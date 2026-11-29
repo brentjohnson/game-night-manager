@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+!packages/api-spec/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.env
+.env.*
+**/.env.local
+docs
+deploy/backups

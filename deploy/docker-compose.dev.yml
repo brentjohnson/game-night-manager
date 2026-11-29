@@ -1,0 +1,24 @@
+# Local development dependencies. From the repo root:
+#   docker compose -f deploy/docker-compose.dev.yml up -d
+# Then `pnpm dev` runs the API and web app on your machine against this database.
+name: game-night-dev
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_DB: gnm
+      POSTGRES_USER: gnm
+      POSTGRES_PASSWORD: gnm
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gnm -d gnm']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata-dev:

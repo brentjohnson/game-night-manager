@@ -1,0 +1,4 @@
+type: string
+format: uuid
+description: UUIDv7 identifier.
+examples: [01937d3a-5b7c-7e3f-9a51-2f8c6d4e1b20]

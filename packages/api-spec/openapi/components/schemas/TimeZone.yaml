@@ -1,0 +1,5 @@
+type: string
+description: IANA time zone name.
+minLength: 1
+maxLength: 64
+examples: [America/Chicago]

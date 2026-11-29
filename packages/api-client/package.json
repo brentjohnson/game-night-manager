@@ -1,0 +1,17 @@
+{
+  "name": "@gnm/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed fetch client for the Game Night Manager API, generated from the OpenAPI spec.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gnm/api-spec": "workspace:*",
+    "openapi-fetch": "^0.17.0"
+  }
+}

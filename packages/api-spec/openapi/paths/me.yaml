@@ -1,0 +1,45 @@
+get:
+  operationId: getMe
+  tags: [Me]
+  summary: Get the current user
+  description: |
+    Returns the signed-in user. The first call with a new Auth0 identity creates the
+    local account automatically. `needsOnboarding` is true until a username is chosen.
+  responses:
+    '200':
+      description: The current user.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/User.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+patch:
+  operationId: updateMe
+  tags: [Me]
+  summary: Update the current user's profile
+  description: |
+    Partial update using JSON Merge Patch semantics: send only the fields to change, and
+    `null` to clear a nullable field. The username can be set once, during onboarding.
+  requestBody:
+    required: true
+    content:
+      application/merge-patch+json:
+        schema:
+          $ref: ../components/schemas/UpdateMeRequest.yaml
+      application/json:
+        schema:
+          $ref: ../components/schemas/UpdateMeRequest.yaml
+  responses:
+    '200':
+      description: The updated user.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/User.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

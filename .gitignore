@@ -12,3 +12,12 @@ coverage/
 .claude/settings.local.json
 playwright-report/
 test-results/
+*.tsbuildinfo
+.turbo/
+
+# Generated OpenAPI bundle is committed on purpose
+!packages/api-spec/dist/
+
+# Local env files
+!.env.example
+deploy/.env

@@ -1,0 +1,4 @@
+type: string
+description: A BoardGameGeek username.
+pattern: '^[A-Za-z0-9_]{1,50}$'
+examples: [riley_plays]

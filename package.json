@@ -1,0 +1,30 @@
+{
+  "name": "game-night-manager",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "spec:build": "pnpm --filter @gnm/api-spec build",
+    "dev": "pnpm --parallel --filter @gnm/api --filter @gnm/web dev",
+    "dev:worker": "pnpm --filter @gnm/api dev:worker",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "pnpm -r test",
+    "test:int": "pnpm --filter @gnm/api test:int",
+    "db:generate": "pnpm --filter @gnm/api db:generate",
+    "db:migrate": "pnpm --filter @gnm/api db:migrate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

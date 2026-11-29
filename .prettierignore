@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist/
+coverage/
+apps/api/drizzle/
+packages/api-spec/src/schema.d.ts
+docs/mockups/
+*.md

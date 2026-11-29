@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Copy workspace packages into node_modules (instead of symlinking) so that
+# `pnpm deploy` can build self-contained production images.
+injectWorkspacePackages: true
+
+onlyBuiltDependencies:
+  - esbuild

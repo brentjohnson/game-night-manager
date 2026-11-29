@@ -1,0 +1,36 @@
+type: object
+description: RFC 9457 Problem Details, extended with a machine-readable `code`.
+required: [type, title, status, code]
+properties:
+  type:
+    type: string
+    description: URI reference identifying the problem type.
+    examples: [about:blank]
+  title:
+    type: string
+    examples: [Conflict]
+  status:
+    type: integer
+    minimum: 400
+    maximum: 599
+  detail:
+    type: string
+    examples: [That username is already taken.]
+  instance:
+    type: string
+  code:
+    type: string
+    description: Stable, machine-readable error code.
+    examples: [USERNAME_TAKEN]
+  errors:
+    type: array
+    description: Field-level validation errors.
+    items:
+      type: object
+      required: [message]
+      properties:
+        field:
+          type: string
+          description: JSON pointer or property path of the invalid field.
+        message:
+          type: string

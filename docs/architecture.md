@@ -27,7 +27,7 @@ Game Night Manager is a web application backed by a **spec-first REST API**. The
 
 | Concern | Choice | Notes |
 |---|---|---|
-| Language | **TypeScript** (Node.js 24 LTS) | One language across API, worker, web and generated client. |
+| Language | **TypeScript 5.9** (Node.js 24 LTS) | One language across API, worker, web and generated client. Pinned to 5.x until typescript-eslint and openapi-typescript support 6+. |
 | Monorepo | **pnpm workspaces** (+ Turborepo optional) | Shared spec, generated types and lint config. |
 | API contract | **OpenAPI 3.1** (hand-written YAML, split into files) | Source of truth. Linted and bundled with **Redocly CLI**. |
 | HTTP framework | **Fastify 5** + **fastify-openapi-glue** | Routes and request validation come from the spec. Handlers are bound by `operationId`. |
@@ -300,7 +300,7 @@ flowchart TB
     N -. implements .-> P
 ```
 
-**Dependency rule:** arrows point inward only. `domain` imports nothing outside itself. `application` imports `domain`. `infrastructure` and `http` import `application` and `domain`. This is enforced with **eslint-plugin-boundaries** (or dependency-cruiser) in CI.
+**Dependency rule:** arrows point inward only. `domain` imports nothing outside itself. `application` imports `domain`. `infrastructure` and `http` import `application` and `domain`. This is enforced in CI with per-layer ESLint `no-restricted-imports` rules (`eslint.config.js`, ADR 0004).
 
 ### 5.2 Domain model (aggregates)
 
@@ -409,7 +409,7 @@ sequenceDiagram
 - `user_identities` maps one local user to one or more Auth0 `sub` values. This supports account linking and avoids keying the users table directly on `sub`.
 - Email from token claims is stored only if `email_verified = true`. Exact-email invite lookup only matches verified emails.
 - **Future clients:** a mobile app uses Auth0's native SDK (Auth Code + PKCE with a custom scheme) against the same API audience. No API change is needed.
-- **Tests and local e2e:** with `AUTH_MODE=test`, the API additionally trusts a locally generated test issuer key, so Playwright and integration tests can mint tokens. A startup guard refuses to boot with this enabled when `NODE_ENV=production`.
+- **Tests and local e2e:** with `AUTH_TEST_SECRET` set, the API additionally trusts HS256 tokens from a local test issuer, so Playwright and HTTP tests can mint tokens. A startup guard refuses to boot with this enabled when `NODE_ENV=production`.
 
 ---
 
@@ -640,7 +640,7 @@ flowchart TB
 | Integration | Vitest + **Testcontainers** Postgres | Repositories, query services (dashboard, library), migrations apply cleanly |
 | HTTP / contract | Fastify `inject()` + response validation against bundled spec | Every operation: happy path + error shapes. Permission matrix suite. Fails if a response doesn't match the spec. |
 | BGG adapter | Recorded XML fixtures (no live calls in CI). Optional manual smoke script. | Parsing, 202 retry, batching |
-| End-to-end | Playwright against Compose stack with `AUTH_MODE=test` | Key flows: onboarding, create group, join link, schedule and vote, log play |
+| End-to-end | Playwright against Compose stack with `AUTH_TEST_SECRET` | Key flows: onboarding, create group, join link, schedule and vote, log play |
 | Frontend | Vitest + Testing Library. Prism mock for isolated UI work. | Components and hooks |
 
 Coverage goal: high on `domain` and `application`, pragmatic elsewhere.

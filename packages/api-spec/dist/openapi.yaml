@@ -1,0 +1,238 @@
+openapi: 3.1.0
+info:
+  title: Game Night Manager API
+  version: 0.1.0
+  description: |
+    REST API for scheduling board game nights, voting on games, and tracking results.
+
+    This file is the source of truth. Edit the split files under `openapi/`, then run
+    `pnpm spec:build` to lint, bundle, and regenerate TypeScript types.
+
+    **Conventions**
+    - All endpoints require `Authorization: Bearer <Auth0 access token>`.
+    - Errors use RFC 9457 Problem Details (`application/problem+json`) with a machine-readable `code`.
+    - Timestamps are RFC 3339 in UTC. IDs are UUIDv7 strings.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Me
+    description: The signed-in user's own account and profile.
+paths:
+  /me:
+    get:
+      operationId: getMe
+      tags:
+        - Me
+      summary: Get the current user
+      description: |
+        Returns the signed-in user. The first call with a new Auth0 identity creates the
+        local account automatically. `needsOnboarding` is true until a username is chosen.
+      responses:
+        '200':
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: updateMe
+      tags:
+        - Me
+      summary: Update the current user's profile
+      description: |
+        Partial update using JSON Merge Patch semantics: send only the fields to change, and
+        `null` to clear a nullable field. The username can be set once, during onboarding.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Auth0-issued access token for this API's audience.
+  schemas:
+    Id:
+      type: string
+      format: uuid
+      description: UUIDv7 identifier.
+      examples:
+        - 01937d3a-5b7c-7e3f-9a51-2f8c6d4e1b20
+    Username:
+      type: string
+      description: 3–20 characters, lowercase letters, digits and underscores.
+      pattern: ^[a-z0-9_]{3,20}$
+      examples:
+        - riley
+    TimeZone:
+      type: string
+      description: IANA time zone name.
+      minLength: 1
+      maxLength: 64
+      examples:
+        - America/Chicago
+    BggUsername:
+      type: string
+      description: A BoardGameGeek username.
+      pattern: ^[A-Za-z0-9_]{1,50}$
+      examples:
+        - riley_plays
+    User:
+      type: object
+      description: A registered user, as seen by themselves.
+      required:
+        - id
+        - username
+        - displayName
+        - email
+        - avatarUrl
+        - timeZone
+        - bggUsername
+        - needsOnboarding
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        username:
+          description: Unique handle used to find and invite the user. Null until onboarding is done.
+          oneOf:
+            - $ref: '#/components/schemas/Username'
+            - type: 'null'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          examples:
+            - Riley Chen
+        email:
+          description: Verified email from the identity provider, if any.
+          type:
+            - string
+            - 'null'
+          format: email
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        timeZone:
+          $ref: '#/components/schemas/TimeZone'
+        bggUsername:
+          description: BoardGameGeek username, if linked.
+          oneOf:
+            - $ref: '#/components/schemas/BggUsername'
+            - type: 'null'
+        needsOnboarding:
+          type: boolean
+          description: True until the user has chosen a username.
+        createdAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details, extended with a machine-readable `code`.
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type.
+          examples:
+            - about:blank
+        title:
+          type: string
+          examples:
+            - Conflict
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          examples:
+            - That username is already taken.
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable, machine-readable error code.
+          examples:
+            - USERNAME_TAKEN
+        errors:
+          type: array
+          description: Field-level validation errors.
+          items:
+            type: object
+            required:
+              - message
+            properties:
+              field:
+                type: string
+                description: JSON pointer or property path of the invalid field.
+              message:
+                type: string
+    UpdateMeRequest:
+      type: object
+      description: Fields to change. Omit a field to leave it unchanged.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        username:
+          $ref: '#/components/schemas/Username'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 50
+        timeZone:
+          $ref: '#/components/schemas/TimeZone'
+        bggUsername:
+          description: Set to null to unlink BoardGameGeek.
+          oneOf:
+            - $ref: '#/components/schemas/BggUsername'
+            - type: 'null'
+  responses:
+    Unauthorized:
+      description: Missing or invalid access token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    BadRequest:
+      description: The request is invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The request conflicts with the current state.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

@@ -1,0 +1,28 @@
+# SITE_ADDRESS: your domain in production (Caddy gets a Let's Encrypt certificate
+# automatically), or the default ":80" for plain HTTP on localhost / a LAN.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# API, docs and health checks go to the API container.
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle /health* {
+		reverse_proxy api:3000
+	}
+
+	# Everything else is the SPA. Unknown paths fall back to index.html for client routing.
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+
+		header {
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://{$AUTH0_DOMAIN}; frame-src https://{$AUTH0_DOMAIN}; frame-ancestors 'none'; base-uri 'self'"
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+	}
+}

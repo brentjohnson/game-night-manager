@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info:
+  title: Game Night Manager API
+  version: 0.1.0
+  description: |
+    REST API for scheduling board game nights, voting on games, and tracking results.
+
+    This file is the source of truth. Edit the split files under `openapi/`, then run
+    `pnpm spec:build` to lint, bundle, and regenerate TypeScript types.
+
+    **Conventions**
+    - All endpoints require `Authorization: Bearer <Auth0 access token>`.
+    - Errors use RFC 9457 Problem Details (`application/problem+json`) with a machine-readable `code`.
+    - Timestamps are RFC 3339 in UTC. IDs are UUIDv7 strings.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Me
+    description: The signed-in user's own account and profile.
+paths:
+  /me:
+    $ref: paths/me.yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Auth0-issued access token for this API's audience.

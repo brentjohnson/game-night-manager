@@ -1,0 +1,28 @@
+{
+  "name": "@gnm/api-spec",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenAPI 3.1 contract for the Game Night Manager API (source of truth).",
+  "exports": {
+    ".": {
+      "types": "./src/schema.d.ts"
+    },
+    "./openapi.yaml": "./dist/openapi.yaml"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "pnpm run lint && pnpm run bundle && pnpm run types",
+    "lint": "redocly lint",
+    "bundle": "redocly bundle main --output dist/openapi.yaml",
+    "types": "openapi-typescript",
+    "preview": "redocly preview"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.84.0",
+    "openapi-typescript": "^7.13.0"
+  }
+}

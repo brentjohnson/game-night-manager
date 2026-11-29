@@ -1,0 +1,29 @@
+# Lint rules for the API contract. Run with `pnpm spec:build` from the repo root.
+apis:
+  main:
+    root: openapi/openapi.yaml
+    # Read by openapi-typescript (`pnpm run types`)
+    x-openapi-ts:
+      output: ./src/schema.d.ts
+
+extends:
+  - recommended
+
+rules:
+  info-license: off
+  operation-operationId: error
+  operation-4xx-problem-details-rfc7807: error
+  no-unused-components: warn
+  rule/camel-case-properties:
+    subject:
+      type: SchemaProperties
+    assertions:
+      casing: camelCase
+    message: JSON property names must be camelCase.
+  rule/operation-id-camel-case:
+    subject:
+      type: Operation
+      property: operationId
+    assertions:
+      casing: camelCase
+    message: operationId must be camelCase.

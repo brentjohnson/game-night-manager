@@ -1,0 +1,18 @@
+type: object
+description: Fields to change. Omit a field to leave it unchanged.
+additionalProperties: false
+minProperties: 1
+properties:
+  username:
+    $ref: ./Username.yaml
+  displayName:
+    type: string
+    minLength: 1
+    maxLength: 50
+  timeZone:
+    $ref: ./TimeZone.yaml
+  bggUsername:
+    description: Set to null to unlink BoardGameGeek.
+    oneOf:
+      - $ref: ./BggUsername.yaml
+      - type: 'null'

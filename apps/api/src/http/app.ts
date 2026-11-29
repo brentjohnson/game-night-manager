@@ -1,0 +1,90 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import helmet from '@fastify/helmet';
+import scalar from '@scalar/fastify-api-reference';
+import Fastify, { type FastifyInstance } from 'fastify';
+import openapiGlue from 'fastify-openapi-glue';
+import type { VerifyAccessToken } from '../application/auth.js';
+import type { GetCurrentUser } from '../application/users/get-current-user.js';
+import type { ResolveActor } from '../application/users/resolve-actor.js';
+import type { UpdateCurrentUser } from '../application/users/update-current-user.js';
+import { meHandlers } from './handlers/me.js';
+import type { ServiceHandlers } from './openapi-types.js';
+import { errorHandler, problem } from './problem.js';
+import { securityHandlers } from './security.js';
+
+export const API_PREFIX = '/api/v1';
+export const specPath = fileURLToPath(import.meta.resolve('@gnm/api-spec/openapi.yaml'));
+
+export interface AppDeps {
+  logLevel: string;
+  verifyToken: VerifyAccessToken;
+  useCases: {
+    resolveActor: ResolveActor;
+    getCurrentUser: GetCurrentUser;
+    updateCurrentUser: UpdateCurrentUser;
+  };
+  /** Readiness probe: resolves true when dependencies (the database) are reachable. */
+  isReady: () => Promise<boolean>;
+}
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: deps.logLevel,
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
+    },
+    ajv: { customOptions: { removeAdditional: false } },
+  });
+
+  // The API serves JSON only; the SPA's CSP is set by Caddy.
+  await app.register(helmet, { contentSecurityPolicy: false });
+
+  // PATCH bodies use JSON Merge Patch (RFC 7396), which is plain JSON on the wire.
+  app.addContentTypeParser(
+    'application/merge-patch+json',
+    { parseAs: 'string' },
+    app.getDefaultJsonParser('error', 'error'),
+  );
+
+  app.setErrorHandler(errorHandler);
+  app.setNotFoundHandler((request, reply) =>
+    reply
+      .status(404)
+      .type('application/problem+json')
+      .send(problem(404, 'ROUTE_NOT_FOUND', `No route for ${request.method} ${request.url}.`)),
+  );
+
+  // Operational endpoints: unauthenticated and outside the versioned API.
+  app.get('/health', async () => ({ status: 'ok' }));
+  app.get('/health/ready', async (_request, reply) => {
+    const ready = await deps.isReady().catch(() => false);
+    return reply.status(ready ? 200 : 503).send({ status: ready ? 'ready' : 'unavailable' });
+  });
+
+  // The contract itself, plus interactive docs.
+  const specYaml = readFileSync(specPath, 'utf8');
+  app.get(`${API_PREFIX}/openapi.yaml`, async (_request, reply) =>
+    reply.type('application/yaml').send(specYaml),
+  );
+  await app.register(scalar, {
+    routePrefix: '/api/docs',
+    configuration: { content: specYaml },
+  });
+
+  const serviceHandlers = {
+    ...meHandlers(deps.useCases),
+  } satisfies ServiceHandlers;
+
+  await app.register(openapiGlue, {
+    specification: specPath,
+    prefix: API_PREFIX,
+    serviceHandlers,
+    securityHandlers: securityHandlers({
+      verifyToken: deps.verifyToken,
+      resolveActor: deps.useCases.resolveActor,
+    }),
+  });
+
+  return app;
+}

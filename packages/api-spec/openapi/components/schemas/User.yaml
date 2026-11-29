@@ -1,0 +1,45 @@
+type: object
+description: A registered user, as seen by themselves.
+required:
+  - id
+  - username
+  - displayName
+  - email
+  - avatarUrl
+  - timeZone
+  - bggUsername
+  - needsOnboarding
+  - createdAt
+properties:
+  id:
+    $ref: ./Id.yaml
+  username:
+    description: Unique handle used to find and invite the user. Null until onboarding is done.
+    oneOf:
+      - $ref: ./Username.yaml
+      - type: 'null'
+  displayName:
+    type: string
+    minLength: 1
+    maxLength: 50
+    examples: [Riley Chen]
+  email:
+    description: Verified email from the identity provider, if any.
+    type: [string, 'null']
+    format: email
+  avatarUrl:
+    type: [string, 'null']
+    format: uri
+  timeZone:
+    $ref: ./TimeZone.yaml
+  bggUsername:
+    description: BoardGameGeek username, if linked.
+    oneOf:
+      - $ref: ./BggUsername.yaml
+      - type: 'null'
+  needsOnboarding:
+    type: boolean
+    description: True until the user has chosen a username.
+  createdAt:
+    type: string
+    format: date-time
