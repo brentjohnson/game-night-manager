@@ -14,8 +14,8 @@ export const DEFAULT_RATE_LIMITS: RateLimits = { perMinute: 300, lookupsPerMinut
 /**
  * Per-user rate limits (architecture §3, "Rate limiting"). They run as a preHandler, after
  * fastify-openapi-glue has authenticated the request, so the key is the user rather than an IP
- * (which would be Caddy's behind the proxy). Every API operation requires a token, so the IP
- * fallback only covers routes without one. Counters live in memory: fine for the single API
+ * (several friends may share one). Every API operation requires a token, so the IP fallback
+ * (the visitor's, see `TRUSTED_PROXIES`) only covers routes without one. Counters live in memory: fine for the single API
  * instance in the Compose deployment; several instances would need a shared store (Redis).
  */
 export async function registerRateLimits(

@@ -21,6 +21,15 @@ import { DEFAULT_RATE_LIMITS, registerRateLimits, type RateLimits } from './rate
 import { securityHandlers } from './security.js';
 
 export const API_PREFIX = '/api/v1';
+
+/**
+ * Proxies whose `X-Forwarded-For` / `X-Forwarded-Proto` headers are believed, so `request.ip`
+ * is the visitor rather than Caddy. Only private and loopback addresses: Caddy reaches the API
+ * over the Compose network (and Vite over localhost in development), while a client on the
+ * internet can't connect from one of these addresses to spoof the header. Also fits a
+ * Kubernetes ingress, which reaches pods from cluster-internal addresses.
+ */
+export const TRUSTED_PROXIES = 'loopback, linklocal, uniquelocal';
 export const specPath = fileURLToPath(import.meta.resolve('@gnm/api-spec/openapi.yaml'));
 
 export interface AppDeps {
@@ -35,6 +44,7 @@ export interface AppDeps {
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
+    trustProxy: TRUSTED_PROXIES,
     logger: {
       level: deps.logLevel,
       redact: ['req.headers.authorization', 'req.headers.cookie'],
