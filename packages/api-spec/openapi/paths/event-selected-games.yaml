@@ -1,0 +1,32 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+put:
+  operationId: setSelectedGames
+  tags: [Game selection]
+  summary: Confirm the games for the night
+  description: |
+    Host only. For `fixed`, any games from the catalog, at any time. For `host_list`, candidates
+    from the shortlist once voting has closed: usually the winner(s), but the host may override.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/SetSelectedGamesRequest.yaml
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

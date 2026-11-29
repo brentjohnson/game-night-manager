@@ -1,0 +1,13 @@
+type: object
+description: A game on the shortlist.
+required: [id, game, addedBy, createdAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  game:
+    $ref: ./Game.yaml
+  addedBy:
+    $ref: ./PublicUser.yaml
+  createdAt:
+    type: string
+    format: date-time

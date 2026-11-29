@@ -5,6 +5,7 @@ import {
   toAvailabilityTallyDto,
   toEventDto,
   toEventSummaryDto,
+  toVoteResultsDto,
 } from '../mappers.js';
 import type { Handler, ResponseBody } from '../openapi-types.js';
 import { requireActor } from '../security.js';
@@ -26,6 +27,13 @@ type Deps = Pick<
   | 'setAvailability'
   | 'confirmDate'
   | 'setRsvp'
+  | 'addCandidate'
+  | 'removeCandidate'
+  | 'openVoting'
+  | 'closeVoting'
+  | 'setSelectedGames'
+  | 'castBallot'
+  | 'getVoteResults'
 >;
 
 const toDate = (value: string) => new Date(value);
@@ -44,7 +52,7 @@ export function eventHandlers(useCases: Deps) {
   };
 
   const createEvent: Handler<'createEvent'> = async (request, reply) => {
-    const { dateOptions, availabilityDeadline, ...rest } = request.body;
+    const { dateOptions, availabilityDeadline, votingDeadline, ...rest } = request.body;
     const view = await useCases.createEvent.execute(requireActor(request), {
       groupId: request.params.groupId,
       ...rest,
@@ -53,6 +61,7 @@ export function eventHandlers(useCases: Deps) {
         endsAt: toDateOrNull(o.endsAt),
       })),
       availabilityDeadline: toDateOrNull(availabilityDeadline),
+      votingDeadline: toDateOrNull(votingDeadline),
     });
     const body: ResponseBody<'createEvent', 201> = toEventDto(view);
     return reply.status(201).header('etag', eventEtag(view.event)).send(body);
@@ -65,11 +74,12 @@ export function eventHandlers(useCases: Deps) {
   };
 
   const updateEvent: Handler<'updateEvent'> = async (request, reply) => {
-    const { availabilityDeadline, ...rest } = request.body;
+    const { availabilityDeadline, votingDeadline, ...rest } = request.body;
     const view = await useCases.updateEvent.execute(requireActor(request), {
       eventId: request.params.eventId,
       ...rest,
       availabilityDeadline: toDateOrNull(availabilityDeadline),
+      votingDeadline: toDateOrNull(votingDeadline),
       expectedVersion: expectedVersionFrom(request.headers['if-match']),
     });
     const body: ResponseBody<'updateEvent', 200> = toEventDto(view);
@@ -158,7 +168,65 @@ export function eventHandlers(useCases: Deps) {
       }),
     );
 
+  const addEventCandidate: Handler<'addEventCandidate'> = async (request, reply) => {
+    const view = await useCases.addCandidate.execute(requireActor(request), {
+      eventId: request.params.eventId,
+      gameId: request.body.gameId,
+    });
+    const body: ResponseBody<'addEventCandidate', 201> = toEventDto(view);
+    return reply.status(201).send(body);
+  };
+
+  const removeEventCandidate: Handler<'removeEventCandidate'> = async (request, reply) => {
+    await useCases.removeCandidate.execute(requireActor(request), request.params);
+    return reply.status(204).send();
+  };
+
+  const openVoting: Handler<'openVoting'> = async (
+    request,
+  ): Promise<ResponseBody<'openVoting', 200>> =>
+    toEventDto(await useCases.openVoting.execute(requireActor(request), request.params.eventId));
+
+  const closeVoting: Handler<'closeVoting'> = async (
+    request,
+  ): Promise<ResponseBody<'closeVoting', 200>> =>
+    toEventDto(await useCases.closeVoting.execute(requireActor(request), request.params.eventId));
+
+  const setSelectedGames: Handler<'setSelectedGames'> = async (
+    request,
+  ): Promise<ResponseBody<'setSelectedGames', 200>> =>
+    toEventDto(
+      await useCases.setSelectedGames.execute(requireActor(request), {
+        eventId: request.params.eventId,
+        gameIds: request.body.gameIds,
+      }),
+    );
+
+  const setMyBallot: Handler<'setMyBallot'> = async (
+    request,
+  ): Promise<ResponseBody<'setMyBallot', 200>> =>
+    toEventDto(
+      await useCases.castBallot.execute(requireActor(request), {
+        eventId: request.params.eventId,
+        ballot: request.body,
+      }),
+    );
+
+  const getVoteResults: Handler<'getVoteResults'> = async (
+    request,
+  ): Promise<ResponseBody<'getVoteResults', 200>> =>
+    toVoteResultsDto(
+      await useCases.getVoteResults.execute(requireActor(request), request.params.eventId),
+    );
+
   return {
+    addEventCandidate,
+    removeEventCandidate,
+    openVoting,
+    closeVoting,
+    setSelectedGames,
+    setMyBallot,
+    getVoteResults,
     listGroupEvents,
     createEvent,
     getEvent,

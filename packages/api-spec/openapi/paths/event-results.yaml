@@ -1,0 +1,18 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+get:
+  operationId: getVoteResults
+  tags: [Game selection]
+  summary: Vote results
+  description: 'Hidden (`visible: false`) while voting is open, unless the host chose live results.'
+  responses:
+    '200':
+      description: The tally.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/VoteResults.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

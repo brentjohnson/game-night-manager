@@ -190,10 +190,27 @@ function EditDetailsForm({ event, etag }: { event: GameEvent; etag: string | nul
   const [deadline, setDeadline] = useState(
     event.availabilityDeadline ? isoToZonedInput(event.availabilityDeadline, event.timeZone) : '',
   );
+  const gs = event.gameSelection;
+  const modeLocked = gs.mode === 'host_list' && gs.status !== 'not_started';
+  const [gameMode, setGameMode] = useState(gs.mode);
+  const [votingDeadline, setVotingDeadline] = useState(
+    gs.votingDeadline ? isoToZonedInput(gs.votingDeadline, event.timeZone) : '',
+  );
+  const [liveResults, setLiveResults] = useState(gs.liveResults);
+  const votingEditable =
+    gameMode === 'host_list' && gs.status !== 'voting_closed' && gs.status !== 'decided';
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
+    if (
+      gameMode !== gs.mode &&
+      !window.confirm(
+        'Changing how games are chosen clears the current games and shortlist. Continue?',
+      )
+    ) {
+      return;
+    }
     actions.update.mutate({
       etag,
       patch: {
@@ -201,6 +218,11 @@ function EditDetailsForm({ event, etag }: { event: GameEvent; etag: string | nul
         location: location.trim() || null,
         description: description.trim() || null,
         availabilityDeadline: deadline ? zonedInputToIso(deadline, event.timeZone) : null,
+        ...(gameMode !== gs.mode && { gameMode }),
+        ...(votingEditable && {
+          votingDeadline: votingDeadline ? zonedInputToIso(votingDeadline, event.timeZone) : null,
+          liveResults,
+        }),
       },
     });
   }
@@ -245,6 +267,40 @@ function EditDetailsForm({ event, etag }: { event: GameEvent; etag: string | nul
             onChange={(e) => setDeadline(e.target.value)}
           />
         </div>
+      )}
+      <div className="field">
+        <label htmlFor="edit-mode">How games are chosen</label>
+        <select
+          id="edit-mode"
+          value={gameMode}
+          disabled={modeLocked}
+          onChange={(e) => setGameMode(e.target.value as typeof gameMode)}
+        >
+          <option value="fixed">You pick</option>
+          <option value="host_list">Shortlist vote</option>
+        </select>
+        {modeLocked && <span className="small muted">Locked once voting has opened.</span>}
+      </div>
+      {votingEditable && (
+        <>
+          <div className="field">
+            <label htmlFor="edit-vote-deadline">Voting closes ({event.timeZone})</label>
+            <input
+              id="edit-vote-deadline"
+              type="datetime-local"
+              value={votingDeadline}
+              onChange={(e) => setVotingDeadline(e.target.value)}
+            />
+          </div>
+          <label className="check" style={{ width: 'max-content', maxWidth: '100%' }}>
+            <input
+              type="checkbox"
+              checked={liveResults}
+              onChange={(e) => setLiveResults(e.target.checked)}
+            />
+            Show results while voting is open
+          </label>
+        </>
       )}
       {actions.update.isError && (
         <p className="hint error">

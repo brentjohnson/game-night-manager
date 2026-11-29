@@ -8,6 +8,7 @@ export const eventKeys = {
   allForGroup: (groupId: string) => ['groups', groupId, 'events'] as const,
   event: (id: string) => ['events', id] as const,
   availability: (id: string) => ['events', id, 'availability'] as const,
+  results: (id: string) => ['events', id, 'results'] as const,
 };
 
 const eventPath = (eventId: string) => ({ params: { path: { eventId } } });
@@ -53,6 +54,7 @@ function applyEvent(qc: QueryClient, event: GameEvent) {
     etag: old?.etag ?? null,
   }));
   return Promise.all([
+    // Also refreshes the availability matrix and vote results (same key prefix).
     qc.invalidateQueries({ queryKey: eventKeys.event(event.id) }),
     qc.invalidateQueries({ queryKey: eventKeys.allForGroup(event.groupId) }),
   ]);
@@ -95,6 +97,26 @@ export function useEventActions(eventId: string) {
     addDateOption: m(async (body: Schemas['DateOptionInput']) =>
       unwrap(await api.POST('/events/{eventId}/date-options', { ...p, body })),
     ),
+    addCandidate: m(async (gameId: string) =>
+      unwrap(await api.POST('/events/{eventId}/candidates', { ...p, body: { gameId } })),
+    ),
+    openVoting: m(async () =>
+      unwrap(await api.POST('/events/{eventId}/game-selection/open-voting', p)),
+    ),
+    closeVoting: m(async () =>
+      unwrap(await api.POST('/events/{eventId}/game-selection/close-voting', p)),
+    ),
+    selectGames: m(async (gameIds: string[]) =>
+      unwrap(await api.PUT('/events/{eventId}/selected-games', { ...p, body: { gameIds } })),
+    ),
+    vote: m(async (approvedCandidateIds: string[]) =>
+      unwrap(
+        await api.PUT('/events/{eventId}/ballot', {
+          ...p,
+          body: { method: 'approval', approvedCandidateIds },
+        }),
+      ),
+    ),
     update: m(async (vars: { patch: Schemas['UpdateEventRequest']; etag: string | null }) =>
       unwrap(
         await api.PATCH('/events/{eventId}', {
@@ -133,5 +155,28 @@ export function useDeleteEvent(eventId: string, groupId: string) {
       qc.removeQueries({ queryKey: eventKeys.event(eventId) });
       return qc.invalidateQueries({ queryKey: eventKeys.allForGroup(groupId) });
     },
+  });
+}
+
+export function useVoteResults(eventId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: eventKeys.results(eventId),
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/events/{eventId}/results', eventPath(eventId))),
+  });
+}
+
+export function useRemoveCandidate(eventId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (candidateId: string) => {
+      const result = await api.DELETE('/events/{eventId}/candidates/{candidateId}', {
+        params: { path: { eventId, candidateId } },
+      });
+      if (result.error) unwrap(result);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.event(eventId) }),
   });
 }

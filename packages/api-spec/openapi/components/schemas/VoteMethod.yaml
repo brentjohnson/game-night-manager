@@ -1,0 +1,3 @@
+type: string
+description: 'How a shortlist is decided. `approval`: tick every game you would play; most ticks wins.'
+enum: [approval]

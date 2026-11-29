@@ -808,3 +808,194 @@ button.av {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* ---------- Games ---------- */
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+.choice {
+  position: relative;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+.choice .face {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.choice input:checked + .face {
+  border-color: var(--outline);
+  background: var(--card-2);
+  box-shadow: 0 3px 0 var(--drop);
+}
+.choice input:focus-visible + .face {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.game-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1.5px solid var(--line);
+}
+.game-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.game-row h3 {
+  font-family: var(--f-body);
+  font-weight: 800;
+  font-size: 16px;
+}
+@media (max-width: 620px) {
+  .game-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .game-row > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+.game-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  align-items: center;
+}
+.box {
+  --h: 200;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--outline);
+  border-radius: 8px;
+  object-fit: cover;
+  background: linear-gradient(135deg, hsl(var(--h) 55% 42%), hsl(calc(var(--h) + 60) 60% 55%));
+  color: #fff;
+  font: 800 13px var(--f-body);
+  letter-spacing: 0.04em;
+}
+.box.sm {
+  width: 36px;
+  height: 36px;
+  font-size: 11px;
+}
+.chip.vote {
+  background: var(--blue);
+  color: var(--on-color);
+}
+.chip.warn-soft {
+  background: var(--card-2);
+  border-style: dashed;
+}
+.btn.blue {
+  background: var(--blue);
+  color: var(--on-color);
+}
+.toggle {
+  cursor: pointer;
+  font: 800 13px var(--f-body);
+  white-space: nowrap;
+  border: 2px solid var(--outline);
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--drop);
+}
+.toggle[aria-pressed='true'] {
+  background: var(--green);
+  color: var(--on-color);
+}
+.picker-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--card);
+}
+.picker-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.picker-item:hover,
+.picker-item:focus-visible {
+  background: var(--card-2);
+}
+.link-btn.left {
+  margin: 4px 6px;
+  text-align: left;
+}
+.host-tools {
+  border-top: 2px dashed var(--line);
+  padding-top: 14px;
+}
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.results li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(60px, 1fr) 28px;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.results .rank {
+  font-family: var(--f-display);
+  text-align: center;
+}
+.results .name {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+}
+.results .bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+.results .bar i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.results li.win .bar i {
+  background: var(--green);
+}
+.results .mono {
+  text-align: right;
+}

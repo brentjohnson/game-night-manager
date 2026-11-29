@@ -1,6 +1,8 @@
 import { Event } from '../../domain/event/event.js';
+import type { GameMode, VoteMethod } from '../../domain/event/game-selection.js';
 import type { Actor } from '../auth.js';
 import { requireGroupMember } from '../authz/group-policy.js';
+import { requireVisibleGames } from '../games/shared.js';
 import type { IdGenerator } from '../ports/id-generator.js';
 import { assertMembers, buildEventView, saveEvent, type EventDeps } from './shared.js';
 import type { EventView } from './views.js';
@@ -15,6 +17,12 @@ export interface CreateEventCommand {
   inviteeIds?: string[];
   dateOptions?: { startsAt: Date; endsAt?: Date | null }[];
   availabilityDeadline?: Date | null;
+  gameMode?: GameMode;
+  voteMethod?: VoteMethod;
+  votingDeadline?: Date | null;
+  liveResults?: boolean;
+  /** The night's games (`fixed`) or the shortlist (`host_list`). */
+  gameIds?: string[];
   publish?: boolean;
 }
 
@@ -23,7 +31,7 @@ export class CreateEvent {
   constructor(private readonly deps: EventDeps & { ids: IdGenerator }) {}
 
   async execute(actor: Actor, cmd: CreateEventCommand): Promise<EventView> {
-    const { uow, groups, users, events, clock, ids } = this.deps;
+    const { uow, groups, users, events, games, clock, ids } = this.deps;
     return uow.run(async (tx) => {
       const group = await groups.findById(tx, cmd.groupId);
       requireGroupMember(group, actor);
@@ -47,14 +55,34 @@ export class CreateEvent {
           endsAt: o.endsAt ?? null,
         })),
         availabilityDeadline: cmd.availabilityDeadline,
+        gameSelection: {
+          mode: cmd.gameMode,
+          voteMethod: cmd.voteMethod,
+          votingDeadline: cmd.votingDeadline,
+          liveResults: cmd.liveResults,
+        },
         now,
       });
+      const gameIds = cmd.gameIds ?? [];
+      if (gameIds.length > 0) {
+        await requireVisibleGames(games, tx, gameIds, actor.userId);
+        if (event.gameSelection.mode === 'host_list') {
+          for (const gameId of gameIds) {
+            event.addCandidate(
+              { id: ids.newId(), gameId, addedById: actor.userId, createdAt: now },
+              now,
+            );
+          }
+        } else {
+          event.selectGames(gameIds, now);
+        }
+      }
       await events.create(tx, event);
       if (cmd.publish) {
         event.publish(now);
         await saveEvent(events, tx, event);
       }
-      return buildEventView(users, tx, event, group, actor.userId);
+      return buildEventView(this.deps, tx, event, group, actor.userId);
     });
   }
 }

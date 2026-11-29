@@ -51,6 +51,12 @@ export function EventsPanel({ groupId, me }: { groupId: string; me: User }) {
               <div className="small muted">{subtitle(e, me)}</div>
               <div className="row" style={{ marginTop: 6, gap: 6 }}>
                 <StatusChip status={e.status} />
+                {e.gameSelectionStatus === 'voting' && (
+                  <span className="chip vote">Voting open</span>
+                )}
+                {e.selectedGameNames.length > 0 && (
+                  <span className="chip">{e.selectedGameNames.join(' + ')}</span>
+                )}
                 {e.status === 'scheduled' && e.myRsvp && e.myRsvp !== 'pending' && (
                   <span className="chip">You: {e.myRsvp}</span>
                 )}

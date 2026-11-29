@@ -1,0 +1,17 @@
+parameters:
+  - $ref: ../components/parameters/GameId.yaml
+get:
+  operationId: getGame
+  tags: [Games]
+  summary: Get a game
+  responses:
+    '200':
+      description: The game.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Game.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

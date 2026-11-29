@@ -4,6 +4,7 @@ import { cryptoSecretTokens } from '../../src/infrastructure/system.js';
 import { createUseCases } from '../../src/use-cases.js';
 import {
   InMemoryEventRepository,
+  InMemoryGameRepository,
   InMemoryGroupInviteRepository,
   InMemoryGroupRepository,
   InMemoryJoinLinkRepository,
@@ -16,13 +17,15 @@ import { CLAIM_NS, TEST_SECRET } from './tokens.js';
 
 /** The real HTTP app (spec routing, validation, auth) wired to in-memory adapters. */
 export async function buildTestApp() {
+  const groups = new InMemoryGroupRepository();
   const adapters = {
     uow: new InMemoryUnitOfWork(),
     users: new InMemoryUserRepository(),
-    groups: new InMemoryGroupRepository(),
+    groups,
     invites: new InMemoryGroupInviteRepository(),
     joinLinks: new InMemoryJoinLinkRepository(),
     events: new InMemoryEventRepository(),
+    games: new InMemoryGameRepository(groups),
     tokens: cryptoSecretTokens,
     clock: mutableClock(),
     ids: sequentialIds(),

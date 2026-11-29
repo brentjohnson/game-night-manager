@@ -1,12 +1,22 @@
-import { and, desc, eq, inArray, lt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt, ne, or } from 'drizzle-orm';
 import {
   StaleEventError,
   type EventRepository,
   type EventScope,
 } from '../../application/ports/event-repository.js';
 import type { Tx } from '../../application/ports/unit-of-work.js';
-import { Event, type EventStatus } from '../../domain/event/event.js';
-import { availabilityResponses, eventDateOptions, eventInvitees, events } from '../db/schema.js';
+import { Event, type EventProps, type EventStatus } from '../../domain/event/event.js';
+import type { Ballot } from '../../domain/event/game-selection.js';
+import {
+  availabilityResponses,
+  ballotEntries,
+  ballots,
+  eventCandidates,
+  eventDateOptions,
+  eventInvitees,
+  events,
+  eventSelectedGames,
+} from '../db/schema.js';
 import { asDbTx, type DbTx } from '../db/unit-of-work.js';
 
 type EventRow = typeof events.$inferSelect;
@@ -20,30 +30,101 @@ const SCOPES: Record<EventScope, EventStatus[]> = {
 async function hydrate(db: DbTx, rows: EventRow[]): Promise<Event[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
-  const [options, invitees, answers] = await Promise.all([
-    db.select().from(eventDateOptions).where(inArray(eventDateOptions.eventId, ids)),
-    db.select().from(eventInvitees).where(inArray(eventInvitees.eventId, ids)),
-    db.select().from(availabilityResponses).where(inArray(availabilityResponses.eventId, ids)),
-  ]);
-  return rows.map((row) =>
-    Event.rehydrate({
-      ...row,
-      dateOptions: options
-        .filter((o) => o.eventId === row.id)
-        .map(({ id, startsAt, endsAt }) => ({ id, startsAt, endsAt })),
-      invitees: invitees
-        .filter((i) => i.eventId === row.id)
-        .map(({ userId, rsvp, rsvpAt }) => ({ userId, rsvp, rsvpAt })),
-      availability: answers
-        .filter((a) => a.eventId === row.id)
-        .map(({ dateOptionId, userId, availability, updatedAt }) => ({
-          dateOptionId,
-          userId,
-          availability,
-          updatedAt,
-        })),
-    }),
+  const [options, invitees, answers, candidates, ballotRows, entries, selected] = await Promise.all(
+    [
+      db.select().from(eventDateOptions).where(inArray(eventDateOptions.eventId, ids)),
+      db.select().from(eventInvitees).where(inArray(eventInvitees.eventId, ids)),
+      db.select().from(availabilityResponses).where(inArray(availabilityResponses.eventId, ids)),
+      db.select().from(eventCandidates).where(inArray(eventCandidates.eventId, ids)),
+      db.select().from(ballots).where(inArray(ballots.eventId, ids)),
+      db.select().from(ballotEntries).where(inArray(ballotEntries.eventId, ids)),
+      db
+        .select()
+        .from(eventSelectedGames)
+        .where(inArray(eventSelectedGames.eventId, ids))
+        .orderBy(asc(eventSelectedGames.position)),
+    ],
   );
+  return rows.map(
+    ({ gameMode, voteMethod, gameSelectionStatus, votingDeadline, liveResults, ...row }) =>
+      Event.rehydrate({
+        ...row,
+        dateOptions: options
+          .filter((o) => o.eventId === row.id)
+          .map(({ id, startsAt, endsAt }) => ({ id, startsAt, endsAt })),
+        invitees: invitees
+          .filter((i) => i.eventId === row.id)
+          .map(({ userId, rsvp, rsvpAt }) => ({ userId, rsvp, rsvpAt })),
+        availability: answers
+          .filter((a) => a.eventId === row.id)
+          .map(({ dateOptionId, userId, availability, updatedAt }) => ({
+            dateOptionId,
+            userId,
+            availability,
+            updatedAt,
+          })),
+        gameSelection: {
+          mode: gameMode,
+          voteMethod,
+          status: gameSelectionStatus,
+          votingDeadline,
+          liveResults,
+          candidates: candidates
+            .filter((c) => c.eventId === row.id)
+            .map(({ id, gameId, addedById, createdAt }) => ({ id, gameId, addedById, createdAt })),
+          ballots: ballotRows
+            .filter((b) => b.eventId === row.id)
+            .map(({ userId, method, updatedAt }) => ({
+              userId,
+              method,
+              updatedAt,
+              approvedCandidateIds: entries
+                .filter((e) => e.eventId === row.id && e.userId === userId)
+                .map((e) => e.candidateId),
+            })),
+          selectedGameIds: selected.filter((g) => g.eventId === row.id).map((g) => g.gameId),
+        },
+      }),
+  );
+}
+
+/** The `events` row for an aggregate: scalar fields plus the game selection settings. */
+function eventRow(props: Readonly<EventProps>) {
+  const {
+    dateOptions: _o,
+    invitees: _i,
+    availability: _a,
+    gameSelection: { mode, voteMethod, status, votingDeadline, liveResults },
+    ...row
+  } = props;
+  return {
+    ...row,
+    gameMode: mode,
+    voteMethod,
+    gameSelectionStatus: status,
+    votingDeadline,
+    liveResults,
+  };
+}
+
+async function insertBallots(
+  db: DbTx,
+  eventId: string,
+  list: readonly Readonly<Ballot>[],
+): Promise<void> {
+  if (list.length === 0) return;
+  await db
+    .insert(ballots)
+    .values(list.map(({ userId, method, updatedAt }) => ({ eventId, userId, method, updatedAt })));
+  const entries = list.flatMap((b) =>
+    b.approvedCandidateIds.map((candidateId) => ({
+      eventId,
+      userId: b.userId,
+      candidateId,
+      value: 1,
+    })),
+  );
+  if (entries.length > 0) await db.insert(ballotEntries).values(entries);
 }
 
 export class DrizzleEventRepository implements EventRepository {
@@ -89,22 +170,13 @@ export class DrizzleEventRepository implements EventRepository {
 
   async create(tx: Tx, event: Event): Promise<void> {
     const db = asDbTx(tx);
-    const { dateOptions: _o, invitees: _i, availability: _a, ...row } = event.toProps();
-    await db.insert(events).values(row);
+    await db.insert(events).values(eventRow(event.toProps()));
     await this.writeChildren(db, event);
   }
 
   async save(tx: Tx, event: Event): Promise<void> {
     const db = asDbTx(tx);
-    const {
-      id,
-      version,
-      dateOptions: _o,
-      invitees: _i,
-      availability: _a,
-      createdAt: _c,
-      ...changes
-    } = event.toProps();
+    const { id, version, createdAt: _c, ...changes } = eventRow(event.toProps());
     const [updated] = await db
       .update(events)
       .set({ ...changes, version: version + 1 })
@@ -113,6 +185,10 @@ export class DrizzleEventRepository implements EventRepository {
     if (!updated) throw new StaleEventError(id);
 
     // Children are small, so replace them wholesale inside the transaction.
+    // Ballots (and their entries, by cascade) go before the candidates they point at.
+    await db.delete(ballots).where(eq(ballots.eventId, id));
+    await db.delete(eventCandidates).where(eq(eventCandidates.eventId, id));
+    await db.delete(eventSelectedGames).where(eq(eventSelectedGames.eventId, id));
     await db.delete(availabilityResponses).where(eq(availabilityResponses.eventId, id));
     await db.delete(eventInvitees).where(eq(eventInvitees.eventId, id));
     await db.delete(eventDateOptions).where(eq(eventDateOptions.eventId, id));
@@ -120,6 +196,7 @@ export class DrizzleEventRepository implements EventRepository {
     event.markSaved(updated.version);
   }
 
+  /** One invitee's responses: RSVP, availability and ballot. Leaves the version alone. */
   async saveResponses(tx: Tx, event: Event, userId: string): Promise<void> {
     const db = asDbTx(tx);
     const invitee = event.invitees.find((i) => i.userId === userId);
@@ -140,6 +217,9 @@ export class DrizzleEventRepository implements EventRepository {
         .insert(availabilityResponses)
         .values(answers.map((a) => ({ ...a, eventId: event.id })));
     }
+    await db.delete(ballots).where(and(eq(ballots.eventId, event.id), eq(ballots.userId, userId)));
+    const ballot = event.gameSelection.ballotOf(userId);
+    if (ballot) await insertBallots(db, event.id, [ballot]);
   }
 
   async delete(tx: Tx, id: string): Promise<void> {
@@ -147,7 +227,7 @@ export class DrizzleEventRepository implements EventRepository {
   }
 
   private async writeChildren(db: DbTx, event: Event): Promise<void> {
-    const { id: eventId, dateOptions, invitees, availability } = event.toProps();
+    const { id: eventId, dateOptions, invitees, availability, gameSelection } = event.toProps();
     if (dateOptions.length > 0) {
       await db.insert(eventDateOptions).values(dateOptions.map((o) => ({ ...o, eventId })));
     }
@@ -156,6 +236,19 @@ export class DrizzleEventRepository implements EventRepository {
     }
     if (availability.length > 0) {
       await db.insert(availabilityResponses).values(availability.map((a) => ({ ...a, eventId })));
+    }
+    if (gameSelection.candidates.length > 0) {
+      await db
+        .insert(eventCandidates)
+        .values(gameSelection.candidates.map((c) => ({ ...c, eventId })));
+    }
+    await insertBallots(db, eventId, gameSelection.ballots);
+    if (gameSelection.selectedGameIds.length > 0) {
+      await db
+        .insert(eventSelectedGames)
+        .values(
+          gameSelection.selectedGameIds.map((gameId, position) => ({ eventId, gameId, position })),
+        );
     }
   }
 }

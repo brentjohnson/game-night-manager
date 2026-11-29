@@ -1,0 +1,29 @@
+type: object
+description: A game with no BoardGameGeek entry, such as a homebrew or prototype.
+additionalProperties: false
+required: [name]
+properties:
+  name:
+    $ref: ./GameName.yaml
+  year:
+    type: [integer, 'null']
+    minimum: 1000
+    maximum: 2100
+  minPlayers:
+    type: [integer, 'null']
+    minimum: 1
+    maximum: 100
+  maxPlayers:
+    type: [integer, 'null']
+    minimum: 1
+    maximum: 100
+  minPlaytime:
+    description: Minutes.
+    type: [integer, 'null']
+    minimum: 1
+    maximum: 10000
+  maxPlaytime:
+    description: Minutes.
+    type: [integer, 'null']
+    minimum: 1
+    maximum: 10000

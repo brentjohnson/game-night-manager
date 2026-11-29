@@ -29,6 +29,10 @@ tags:
     description: Shareable links and short codes for joining a group.
   - name: Events
     description: Game nights, their date polls and RSVPs.
+  - name: Game selection
+    description: Choosing what to play at a game night, by host pick or vote.
+  - name: Games
+    description: The game catalog.
 paths:
   /me:
     $ref: paths/me.yaml
@@ -40,6 +44,10 @@ paths:
     $ref: paths/my-group-invite-decline.yaml
   /users/lookup:
     $ref: paths/users-lookup.yaml
+  /games:
+    $ref: paths/games.yaml
+  /games/{gameId}:
+    $ref: paths/game.yaml
   /groups:
     $ref: paths/groups.yaml
   /groups/{groupId}:
@@ -82,6 +90,20 @@ paths:
     $ref: paths/event-confirm-date.yaml
   /events/{eventId}/rsvp:
     $ref: paths/event-rsvp.yaml
+  /events/{eventId}/candidates:
+    $ref: paths/event-candidates.yaml
+  /events/{eventId}/candidates/{candidateId}:
+    $ref: paths/event-candidate.yaml
+  /events/{eventId}/game-selection/open-voting:
+    $ref: paths/event-open-voting.yaml
+  /events/{eventId}/game-selection/close-voting:
+    $ref: paths/event-close-voting.yaml
+  /events/{eventId}/ballot:
+    $ref: paths/event-ballot.yaml
+  /events/{eventId}/results:
+    $ref: paths/event-results.yaml
+  /events/{eventId}/selected-games:
+    $ref: paths/event-selected-games.yaml
 components:
   securitySchemes:
     bearerAuth:

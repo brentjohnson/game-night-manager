@@ -10,7 +10,7 @@ export class GetEvent {
   async execute(actor: Actor, eventId: string): Promise<EventView> {
     return this.deps.uow.run(async (tx) => {
       const { event, group } = await loadVisibleEvent(this.deps, tx, actor, eventId);
-      return buildEventView(this.deps.users, tx, event, group, actor.userId);
+      return buildEventView(this.deps, tx, event, group, actor.userId);
     });
   }
 }

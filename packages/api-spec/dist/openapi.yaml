@@ -29,6 +29,10 @@ tags:
     description: Shareable links and short codes for joining a group.
   - name: Events
     description: Game nights, their date polls and RSVPs.
+  - name: Game selection
+    description: Choosing what to play at a game night, by host pick or vote.
+  - name: Games
+    description: The game catalog.
 paths:
   /me:
     get:
@@ -162,6 +166,83 @@ paths:
                 $ref: '#/components/schemas/PublicUser'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /games:
+    get:
+      operationId: searchGames
+      tags:
+        - Games
+      summary: Search the game catalog
+      description: |
+        Case-insensitive name search. Returns BoardGameGeek games and custom games added by you or
+        by someone who shares a group with you. (BoardGameGeek search is added later.)
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Matches, best first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createCustomGame
+      tags:
+        - Games
+      summary: Add a custom game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomGameRequest'
+      responses:
+        '201':
+          description: The new game.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /games/{gameId}:
+    parameters:
+      - $ref: '#/components/parameters/GameId'
+    get:
+      operationId: getGame
+      tags:
+        - Games
+      summary: Get a game
+      responses:
+        '200':
+          description: The game.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -981,6 +1062,193 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /events/{eventId}/candidates:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: addEventCandidate
+      tags:
+        - Game selection
+      summary: Add a game to the shortlist
+      description: Host only, for `host_list` game nights, until voting closes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCandidateRequest'
+      responses:
+        '201':
+          description: The event, with the new candidate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/candidates/{candidateId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/CandidateId'
+    delete:
+      operationId: removeEventCandidate
+      tags:
+        - Game selection
+      summary: Remove a game from the shortlist
+      description: Host only, until voting closes. Votes for it are dropped. An open vote keeps at least 2 candidates.
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/game-selection/open-voting:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: openVoting
+      tags:
+        - Game selection
+      summary: Open voting on the shortlist
+      description: Host only. Needs a published game night and at least 2 candidates.
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/game-selection/close-voting:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      operationId: closeVoting
+      tags:
+        - Game selection
+      summary: Close voting
+      description: Host only. Results become visible to everyone; the host then confirms the games.
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/ballot:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: setMyBallot
+      tags:
+        - Game selection
+      summary: Cast or change your vote
+      description: Invitees only, while voting is open (BR-10). Replaces any earlier ballot.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ballot'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /events/{eventId}/results:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      operationId: getVoteResults
+      tags:
+        - Game selection
+      summary: Vote results
+      description: 'Hidden (`visible: false`) while voting is open, unless the host chose live results.'
+      responses:
+        '200':
+          description: The tally.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoteResults'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events/{eventId}/selected-games:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      operationId: setSelectedGames
+      tags:
+        - Game selection
+      summary: Confirm the games for the night
+      description: |
+        Host only. For `fixed`, any games from the catalog, at any time. For `host_list`, candidates
+        from the shortlist once voting has closed: usually the winner(s), but the host may override.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSelectedGamesRequest'
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -1253,6 +1521,127 @@ components:
         updatedAt:
           type: string
           format: date-time
+    GameName:
+      type: string
+      minLength: 1
+      maxLength: 200
+      examples:
+        - Wingspan
+    Game:
+      type: object
+      description: A catalog entry, from BoardGameGeek or added by a user as a custom game.
+      required:
+        - id
+        - bggId
+        - name
+        - year
+        - minPlayers
+        - maxPlayers
+        - minPlaytime
+        - maxPlaytime
+        - weight
+        - thumbnailUrl
+        - imageUrl
+        - isCustom
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        bggId:
+          description: BoardGameGeek thing ID; null for custom games.
+          type:
+            - integer
+            - 'null'
+        name:
+          $ref: '#/components/schemas/GameName'
+        year:
+          type:
+            - integer
+            - 'null'
+        minPlayers:
+          type:
+            - integer
+            - 'null'
+        maxPlayers:
+          type:
+            - integer
+            - 'null'
+        minPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+        maxPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+        weight:
+          description: BGG complexity, 1 (light) to 5 (heavy).
+          type:
+            - number
+            - 'null'
+        thumbnailUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        imageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        isCustom:
+          type: boolean
+    GameList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Game'
+    CreateCustomGameRequest:
+      type: object
+      description: A game with no BoardGameGeek entry, such as a homebrew or prototype.
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          $ref: '#/components/schemas/GameName'
+        year:
+          type:
+            - integer
+            - 'null'
+          minimum: 1000
+          maximum: 2100
+        minPlayers:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 100
+        maxPlayers:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 100
+        minPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 10000
+        maxPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 10000
     Cursor:
       description: Pass as `cursor` to fetch the next page. Null on the last page.
       type:
@@ -1521,6 +1910,24 @@ components:
         - going
         - maybe
         - declined
+    GameMode:
+      type: string
+      description: |
+        How the games are chosen. `fixed`: the host picks them, no vote. `host_list`: the host
+        offers a shortlist and invitees vote.
+      enum:
+        - fixed
+        - host_list
+    GameSelectionStatus:
+      type: string
+      description: |
+        `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
+        A `fixed` game night goes straight to `decided` once the host picks its games.
+      enum:
+        - not_started
+        - voting
+        - voting_closed
+        - decided
     EventSummary:
       type: object
       required:
@@ -1535,6 +1942,9 @@ components:
         - inviteeCount
         - respondedCount
         - myRsvp
+        - gameMode
+        - gameSelectionStatus
+        - selectedGameNames
         - createdAt
       properties:
         id:
@@ -1564,6 +1974,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Rsvp'
             - type: 'null'
+        gameMode:
+          $ref: '#/components/schemas/GameMode'
+        gameSelectionStatus:
+          $ref: '#/components/schemas/GameSelectionStatus'
+        selectedGameNames:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameName'
         createdAt:
           type: string
           format: date-time
@@ -1608,6 +2026,11 @@ components:
         endsAt:
           description: Must be after `startsAt`.
           $ref: '#/components/schemas/NullableDateTime'
+    VoteMethod:
+      type: string
+      description: 'How a shortlist is decided. `approval`: tick every game you would play; most ticks wins.'
+      enum:
+        - approval
     CreateEventRequest:
       type: object
       additionalProperties: false
@@ -1636,10 +2059,27 @@ components:
             $ref: '#/components/schemas/DateOptionInput'
         availabilityDeadline:
           $ref: '#/components/schemas/NullableDateTime'
+        gameMode:
+          description: Defaults to `fixed`.
+          $ref: '#/components/schemas/GameMode'
+        voteMethod:
+          description: For `host_list`. Defaults to `approval`.
+          $ref: '#/components/schemas/VoteMethod'
+        votingDeadline:
+          $ref: '#/components/schemas/NullableDateTime'
+        liveResults:
+          type: boolean
+        gameIds:
+          description: The games for a `fixed` night, or the shortlist for `host_list`.
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
         publish:
           type: boolean
           default: false
-          description: Publish straight away instead of saving a draft (needs at least one date option).
+          description: Publish straight away instead of saving a draft (needs at least one date option). A shortlist with 2+ games opens voting.
     DateOption:
       type: object
       description: One proposed start time, with an optional end.
@@ -1661,6 +2101,7 @@ components:
         - user
         - rsvp
         - answeredAllDates
+        - voted
       properties:
         user:
           $ref: '#/components/schemas/PublicUser'
@@ -1669,6 +2110,102 @@ components:
         answeredAllDates:
           type: boolean
           description: True when they have marked every date option (relevant while polling).
+        voted:
+          type: boolean
+          description: True when they have cast a ballot (their choices stay private).
+    Candidate:
+      type: object
+      description: A game on the shortlist.
+      required:
+        - id
+        - game
+        - addedBy
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        game:
+          $ref: '#/components/schemas/Game'
+        addedBy:
+          $ref: '#/components/schemas/PublicUser'
+        createdAt:
+          type: string
+          format: date-time
+    ApprovalBallot:
+      type: object
+      additionalProperties: false
+      required:
+        - method
+        - approvedCandidateIds
+      properties:
+        method:
+          type: string
+          const: approval
+        approvedCandidateIds:
+          description: Every candidate you would happily play. Empty means none of them.
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
+    Ballot:
+      description: |
+        One voter's ballot. Its shape depends on the event's vote method, named by `method`.
+        Each shape pins `method` with `const`, so `oneOf` tells them apart. (No `discriminator`:
+        AJV can't use its `mapping`, and without one openapi-typescript mistypes `method`.)
+      oneOf:
+        - $ref: '#/components/schemas/ApprovalBallot'
+    GameSelection:
+      type: object
+      description: What the group will play, and the vote that decides it.
+      required:
+        - mode
+        - voteMethod
+        - status
+        - votingDeadline
+        - liveResults
+        - candidates
+        - selectedGames
+        - ballotCount
+        - myBallot
+        - canVote
+      properties:
+        mode:
+          $ref: '#/components/schemas/GameMode'
+        voteMethod:
+          description: Null for `fixed`.
+          oneOf:
+            - $ref: '#/components/schemas/VoteMethod'
+            - type: 'null'
+        status:
+          $ref: '#/components/schemas/GameSelectionStatus'
+        votingDeadline:
+          description: Shown to voters as a target. The host closes voting.
+          $ref: '#/components/schemas/NullableDateTime'
+        liveResults:
+          type: boolean
+          description: Show results while voting is open. Otherwise they appear once it closes.
+        candidates:
+          description: The shortlist, in the order games were added. Empty for `fixed`.
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+        selectedGames:
+          description: The games for the night, in the host's order. Empty until decided.
+          type: array
+          items:
+            $ref: '#/components/schemas/Game'
+        ballotCount:
+          type: integer
+          minimum: 0
+        myBallot:
+          description: The caller's ballot, or null if they haven't voted.
+          oneOf:
+            - $ref: '#/components/schemas/Ballot'
+            - type: 'null'
+        canVote:
+          type: boolean
+          description: Voting is open and the caller is invited.
     Availability:
       type: string
       enum:
@@ -1706,6 +2243,7 @@ components:
         - endsAt
         - invitees
         - respondedCount
+        - gameSelection
         - viewer
         - createdAt
         - updatedAt
@@ -1755,6 +2293,8 @@ components:
           type: integer
           minimum: 0
           description: Invitees who have marked every date option.
+        gameSelection:
+          $ref: '#/components/schemas/GameSelection'
         viewer:
           type: object
           description: The caller's relationship to the event.
@@ -1804,6 +2344,15 @@ components:
           $ref: '#/components/schemas/TimeZone'
         availabilityDeadline:
           $ref: '#/components/schemas/NullableDateTime'
+        gameMode:
+          description: Can change until voting opens. Changing it clears the shortlist and picked games.
+          $ref: '#/components/schemas/GameMode'
+        voteMethod:
+          $ref: '#/components/schemas/VoteMethod'
+        votingDeadline:
+          $ref: '#/components/schemas/NullableDateTime'
+        liveResults:
+          type: boolean
     ReplaceInviteesRequest:
       type: object
       additionalProperties: false
@@ -1905,6 +2454,81 @@ components:
             - going
             - maybe
             - declined
+    AddCandidateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - gameId
+      properties:
+        gameId:
+          $ref: '#/components/schemas/Id'
+    VoteResults:
+      type: object
+      required:
+        - visible
+        - method
+        - ballotCount
+        - voterCount
+        - results
+        - winnerCandidateIds
+      properties:
+        visible:
+          type: boolean
+          description: False while voting is open without live results; `results` is then empty.
+        method:
+          oneOf:
+            - $ref: '#/components/schemas/VoteMethod'
+            - type: 'null'
+        ballotCount:
+          type: integer
+          minimum: 0
+        voterCount:
+          type: integer
+          minimum: 0
+          description: Invitees who may vote.
+        results:
+          description: Best first. Tied candidates share a rank.
+          type: array
+          items:
+            type: object
+            required:
+              - candidateId
+              - game
+              - score
+              - rank
+              - tied
+            properties:
+              candidateId:
+                $ref: '#/components/schemas/Id'
+              game:
+                $ref: '#/components/schemas/Game'
+              score:
+                type: number
+                description: For approval, the number of ballots that ticked it.
+              rank:
+                type: integer
+                minimum: 1
+              tied:
+                type: boolean
+        winnerCandidateIds:
+          description: The top-scoring candidates (several when tied; empty with no votes).
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
+    SetSelectedGamesRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - gameIds
+      properties:
+        gameIds:
+          description: In play order. For a shortlist, each must be a candidate.
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Id'
   responses:
     Unauthorized:
       description: Missing or invalid access token.
@@ -1947,6 +2571,12 @@ components:
   parameters:
     InviteId:
       name: inviteId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    GameId:
+      name: gameId
       in: path
       required: true
       schema:
@@ -2025,6 +2655,12 @@ components:
         $ref: '#/components/schemas/Id'
     OptionId:
       name: optionId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    CandidateId:
+      name: candidateId
       in: path
       required: true
       schema:

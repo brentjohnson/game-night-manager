@@ -1,0 +1,6 @@
+type: object
+additionalProperties: false
+required: [gameId]
+properties:
+  gameId:
+    $ref: ./Id.yaml

@@ -1,0 +1,22 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: openVoting
+  tags: [Game selection]
+  summary: Open voting on the shortlist
+  description: 'Host only. Needs a published game night and at least 2 candidates.'
+  responses:
+    '200':
+      description: The event.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

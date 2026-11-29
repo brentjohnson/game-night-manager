@@ -1,0 +1,46 @@
+type: object
+description: A catalog entry, from BoardGameGeek or added by a user as a custom game.
+required:
+  - id
+  - bggId
+  - name
+  - year
+  - minPlayers
+  - maxPlayers
+  - minPlaytime
+  - maxPlaytime
+  - weight
+  - thumbnailUrl
+  - imageUrl
+  - isCustom
+properties:
+  id:
+    $ref: ./Id.yaml
+  bggId:
+    description: BoardGameGeek thing ID; null for custom games.
+    type: [integer, 'null']
+  name:
+    $ref: ./GameName.yaml
+  year:
+    type: [integer, 'null']
+  minPlayers:
+    type: [integer, 'null']
+  maxPlayers:
+    type: [integer, 'null']
+  minPlaytime:
+    description: Minutes.
+    type: [integer, 'null']
+  maxPlaytime:
+    description: Minutes.
+    type: [integer, 'null']
+  weight:
+    description: BGG complexity, 1 (light) to 5 (heavy).
+    type: [number, 'null']
+  thumbnailUrl:
+    type: [string, 'null']
+    format: uri
+  imageUrl:
+    type: [string, 'null']
+    format: uri
+  isCustom:
+    type: boolean

@@ -6,6 +6,7 @@ import { StatusChip } from '../../components/StatusChip';
 import { formatWhen } from '../../datetime';
 import { errorMessage } from '../../errors';
 import { DatePoll } from './DatePoll';
+import { GamesPanel } from './GamesPanel';
 import { ConfirmDatePanel, HostToolsPanel } from './HostPanels';
 
 const RSVP_LABEL: Record<Rsvp, string> = {
@@ -83,6 +84,7 @@ export function EventPage({ user }: { user: User }) {
             </section>
           )}
           {event.status === 'scheduled' && event.viewer.isInvitee && <RsvpPanel event={event} />}
+          <GamesPanel event={event} timeZone={tz} />
           {event.status === 'cancelled' && (
             <section className="tile notice">
               <p>This game night was cancelled.</p>

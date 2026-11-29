@@ -11,6 +11,9 @@ required:
   - inviteeCount
   - respondedCount
   - myRsvp
+  - gameMode
+  - gameSelectionStatus
+  - selectedGameNames
   - createdAt
 properties:
   id:
@@ -40,6 +43,14 @@ properties:
     oneOf:
       - $ref: ./Rsvp.yaml
       - type: 'null'
+  gameMode:
+    $ref: ./GameMode.yaml
+  gameSelectionStatus:
+    $ref: ./GameSelectionStatus.yaml
+  selectedGameNames:
+    type: array
+    items:
+      $ref: ./GameName.yaml
   createdAt:
     type: string
     format: date-time

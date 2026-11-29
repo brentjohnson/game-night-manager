@@ -1,5 +1,12 @@
 import { DomainRuleError, DomainValidationError } from '../shared/errors.js';
 import { parseTimeZone } from '../shared/time-zone.js';
+import {
+  GameSelection,
+  type Candidate,
+  type GameSelectionProps,
+  type GameSelectionSettings,
+} from './game-selection.js';
+import type { GameId } from '../game/game.js';
 import type { GroupId } from '../group/group.js';
 import type { UserId } from '../user/user.js';
 
@@ -48,6 +55,7 @@ export interface EventProps {
   dateOptions: DateOption[];
   invitees: Invitee[];
   availability: AvailabilityResponse[];
+  gameSelection: GameSelectionProps;
   createdAt: Date;
   updatedAt: Date;
   /** Optimistic-concurrency version of the host-managed fields, exposed as the ETag. */
@@ -65,6 +73,7 @@ export interface CreateEventInput {
   inviteeIds: readonly UserId[];
   dateOptions: readonly DateOption[];
   availabilityDeadline?: Date | null;
+  gameSelection?: GameSelectionSettings;
   now: Date;
 }
 
@@ -127,11 +136,18 @@ const RSVP_FROM_AVAILABILITY: Record<Availability, Rsvp> = {
  *   scheduled → completed
  *   draft | date_polling | scheduled → cancelled
  *
+ * Game selection (§4.6) runs alongside, in its own GameSelection; voting needs a published
+ * event, and ballots, like availability and RSVPs, are invitee responses.
+ *
  * Who may do what (host, invitee, group admin) is checked by application policies.
  * Group membership of invitees (BR-1) is checked by use cases against the Group aggregate.
  */
 export class Event {
-  private constructor(private props: EventProps) {}
+  private readonly selection: GameSelection;
+
+  private constructor(private props: EventProps) {
+    this.selection = GameSelection.rehydrate(props.gameSelection);
+  }
 
   static create(input: CreateEventInput): Event {
     if (input.dateOptions.length > MAX_DATE_OPTIONS) throw tooManyOptions();
@@ -157,6 +173,7 @@ export class Event {
       dateOptions: input.dateOptions.map((o) => ({ ...o })),
       invitees: [...inviteeIds].map((userId) => ({ userId, rsvp: 'pending', rsvpAt: null })),
       availability: [],
+      gameSelection: GameSelection.initial(input.gameSelection).toProps(),
       createdAt: input.now,
       updatedAt: input.now,
       version: 0,
@@ -262,6 +279,11 @@ export class Event {
     return this.props.invitees.filter((i) => this.hasAnsweredAllDates(i.userId)).length;
   }
 
+  /** A read-only copy; change it through the event's methods. */
+  get gameSelection(): GameSelection {
+    return GameSelection.rehydrate(this.selection.toProps());
+  }
+
   // ---- Host actions ----
 
   edit(
@@ -310,6 +332,9 @@ export class Event {
       .map((userId): Invitee => ({ userId, rsvp: 'pending', rsvpAt: null }));
     this.props.invitees = [...kept, ...added];
     this.props.availability = this.props.availability.filter((a) => wanted.has(a.userId));
+    for (const ballot of this.selection.ballots) {
+      if (!wanted.has(ballot.userId)) this.selection.removeVoter(ballot.userId);
+    }
     this.touch(now);
   }
 
@@ -321,6 +346,7 @@ export class Event {
     if (!this.isInvitee(userId)) return;
     this.props.invitees = this.props.invitees.filter((i) => i.userId !== userId);
     this.props.availability = this.props.availability.filter((a) => a.userId !== userId);
+    this.selection.removeVoter(userId);
     this.touch(now);
   }
 
@@ -363,6 +389,8 @@ export class Event {
     } else {
       this.props.status = 'date_polling';
     }
+    // A ready shortlist goes to the vote along with the date poll.
+    if (this.selection.canOpenVoting) this.selection.openVoting();
     this.touch(now);
   }
 
@@ -401,7 +429,55 @@ export class Event {
     this.touch(now);
   }
 
+  // ---- Game selection: host ----
+
+  configureGameSelection(settings: GameSelectionSettings, now: Date): void {
+    this.assertOpen();
+    this.selection.configure(settings);
+    this.touch(now);
+  }
+
+  addCandidate(candidate: Candidate, now: Date): void {
+    this.assertOpen();
+    this.selection.addCandidate(candidate);
+    this.touch(now);
+  }
+
+  removeCandidate(candidateId: string, now: Date): void {
+    this.assertOpen();
+    this.selection.removeCandidate(candidateId);
+    this.touch(now);
+  }
+
+  openVoting(now: Date): void {
+    this.assertOpen();
+    if (this.props.status === 'draft') {
+      throw rule('EVENT_NOT_PUBLISHED', 'Publish the game night before opening the vote.');
+    }
+    this.selection.openVoting();
+    this.touch(now);
+  }
+
+  closeVoting(now: Date): void {
+    this.assertOpen();
+    this.selection.closeVoting();
+    this.touch(now);
+  }
+
+  selectGames(gameIds: readonly GameId[], now: Date): void {
+    this.assertOpen();
+    this.selection.selectGames(gameIds);
+    this.touch(now);
+  }
+
   // ---- Invitee responses (do not change the version: they aren't host edits) ----
+
+  /** BR-10: one approval ballot per invitee, replaceable while voting is open. */
+  castApprovalBallot(userId: UserId, approvedCandidateIds: readonly string[], now: Date): void {
+    this.assertOpen();
+    this.requireInvitee(userId);
+    this.selection.castApprovalBallot(userId, approvedCandidateIds, now);
+  }
 
   /** Replace an invitee's answers. Only while the poll is open (BR-4). */
   setAvailability(
@@ -460,7 +536,7 @@ export class Event {
   }
 
   toProps(): Readonly<EventProps> {
-    return Event.rehydrate(this.props).props;
+    return Event.rehydrate({ ...this.props, gameSelection: this.selection.toProps() }).props;
   }
 
   private requireOption(optionId: string): DateOption {

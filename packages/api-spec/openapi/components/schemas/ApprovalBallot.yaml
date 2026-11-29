@@ -1,0 +1,14 @@
+type: object
+additionalProperties: false
+required: [method, approvedCandidateIds]
+properties:
+  method:
+    type: string
+    const: approval
+  approvedCandidateIds:
+    description: Every candidate you would happily play. Empty means none of them.
+    type: array
+    maxItems: 20
+    uniqueItems: true
+    items:
+      $ref: ./Id.yaml

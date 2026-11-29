@@ -1,0 +1,50 @@
+type: object
+description: What the group will play, and the vote that decides it.
+required:
+  - mode
+  - voteMethod
+  - status
+  - votingDeadline
+  - liveResults
+  - candidates
+  - selectedGames
+  - ballotCount
+  - myBallot
+  - canVote
+properties:
+  mode:
+    $ref: ./GameMode.yaml
+  voteMethod:
+    description: Null for `fixed`.
+    oneOf:
+      - $ref: ./VoteMethod.yaml
+      - type: 'null'
+  status:
+    $ref: ./GameSelectionStatus.yaml
+  votingDeadline:
+    description: Shown to voters as a target. The host closes voting.
+    $ref: ./NullableDateTime.yaml
+  liveResults:
+    type: boolean
+    description: Show results while voting is open. Otherwise they appear once it closes.
+  candidates:
+    description: The shortlist, in the order games were added. Empty for `fixed`.
+    type: array
+    items:
+      $ref: ./Candidate.yaml
+  selectedGames:
+    description: The games for the night, in the host's order. Empty until decided.
+    type: array
+    items:
+      $ref: ./Game.yaml
+  ballotCount:
+    type: integer
+    minimum: 0
+  myBallot:
+    description: The caller's ballot, or null if they haven't voted.
+    oneOf:
+      - $ref: ./Ballot.yaml
+      - type: 'null'
+  canVote:
+    type: boolean
+    description: Voting is open and the caller is invited.

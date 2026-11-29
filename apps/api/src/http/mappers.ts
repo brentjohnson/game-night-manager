@@ -1,5 +1,11 @@
 import { canCancel } from '../application/authz/event-policy.js';
-import type { AvailabilityView, EventSummaryView, EventView } from '../application/events/views.js';
+import type {
+  AvailabilityView,
+  EventSummaryView,
+  EventView,
+  VoteResultsView,
+} from '../application/events/views.js';
+import type { Game } from '../domain/game/game.js';
 import type { Event } from '../domain/event/event.js';
 import type { Group } from '../domain/group/group.js';
 import type { User } from '../domain/user/user.js';
@@ -146,8 +152,9 @@ function toDateOptionDto(o: {
 /** Strong ETag from the event's version (host edits; invitee answers don't change it). */
 export const eventEtag = (event: Event) => `"${event.version}"`;
 
-export function toEventDto({ event, group, people, viewerId }: EventView): Schemas['Event'] {
+export function toEventDto({ event, group, people, games, viewerId }: EventView): Schemas['Event'] {
   const confirmed = event.confirmedDate;
+  const selection = event.gameSelection;
   const invitees = [...event.invitees].sort((a, b) => {
     if (a.userId === event.hostId) return -1;
     if (b.userId === event.hostId) return 1;
@@ -174,8 +181,10 @@ export function toEventDto({ event, group, people, viewerId }: EventView): Schem
       user: personDto(people, i.userId),
       rsvp: i.rsvp,
       answeredAllDates: event.hasAnsweredAllDates(i.userId),
+      voted: selection.ballotOf(i.userId) !== null,
     })),
     respondedCount: event.respondedCount,
+    gameSelection: toGameSelectionDto({ event, group, people, games, viewerId }),
     viewer: {
       isHost: event.hostId === viewerId,
       isInvitee: event.isInvitee(viewerId),
@@ -193,6 +202,7 @@ export function toEventDto({ event, group, people, viewerId }: EventView): Schem
 export function toEventSummaryDto({
   event,
   host,
+  selectedGames,
   viewerId,
 }: EventSummaryView): Schemas['EventSummary'] {
   const confirmed = event.confirmedDate;
@@ -208,6 +218,9 @@ export function toEventSummaryDto({
     inviteeCount: event.invitees.length,
     respondedCount: event.respondedCount,
     myRsvp: event.rsvpOf(viewerId),
+    gameMode: event.gameSelection.mode,
+    gameSelectionStatus: event.gameSelection.status,
+    selectedGameNames: selectedGames.map((g) => g.name),
     createdAt: iso(event.createdAt),
   };
 }
@@ -232,5 +245,72 @@ export function toAvailabilityTallyDto({
         .answersOf(i.userId)
         .map((a) => ({ dateOptionId: a.dateOptionId, availability: a.availability })),
     })),
+  };
+}
+
+// ---- Games and game selection ----
+
+export function toGameDto(game: Game): Schemas['Game'] {
+  const { createdById: _by, createdAt: _at, ...dto } = game.toProps();
+  return dto;
+}
+
+function toGameSelectionDto({
+  event,
+  people,
+  games,
+  viewerId,
+}: EventView): Schemas['GameSelection'] {
+  const selection = event.gameSelection;
+  const ballot = selection.ballotOf(viewerId);
+  return {
+    mode: selection.mode,
+    voteMethod: selection.voteMethod,
+    status: selection.status,
+    votingDeadline: isoOrNull(selection.votingDeadline),
+    liveResults: selection.liveResults,
+    candidates: selection.candidates.flatMap((c) => {
+      const game = games.get(c.gameId);
+      return game
+        ? [
+            {
+              id: c.id,
+              game: toGameDto(game),
+              addedBy: personDto(people, c.addedById),
+              createdAt: iso(c.createdAt),
+            },
+          ]
+        : [];
+    }),
+    selectedGames: selection.selectedGameIds.flatMap((id) => {
+      const game = games.get(id);
+      return game ? [toGameDto(game)] : [];
+    }),
+    ballotCount: selection.ballots.length,
+    myBallot: ballot
+      ? { method: ballot.method, approvedCandidateIds: [...ballot.approvedCandidateIds] }
+      : null,
+    canVote: event.isOpen && selection.status === 'voting' && event.isInvitee(viewerId),
+  };
+}
+
+export function toVoteResultsDto({
+  event,
+  tally,
+  visible,
+  games,
+}: VoteResultsView): Schemas['VoteResults'] {
+  const selection = event.gameSelection;
+  const gameOf = new Map(selection.candidates.map((c) => [c.id, games.get(c.gameId)]));
+  return {
+    visible,
+    method: selection.voteMethod,
+    ballotCount: selection.ballots.length,
+    voterCount: event.invitees.length,
+    results: (tally?.results ?? []).flatMap((r) => {
+      const game = gameOf.get(r.candidateId);
+      return game ? [{ ...r, game: toGameDto(game) }] : [];
+    }),
+    winnerCandidateIds: tally?.winnerCandidateIds ?? [],
   };
 }

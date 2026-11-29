@@ -1,0 +1,19 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+  - $ref: ../components/parameters/CandidateId.yaml
+delete:
+  operationId: removeEventCandidate
+  tags: [Game selection]
+  summary: Remove a game from the shortlist
+  description: 'Host only, until voting closes. Votes for it are dropped. An open vote keeps at least 2 candidates.'
+  responses:
+    '204':
+      description: Done.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

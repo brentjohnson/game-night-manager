@@ -1,4 +1,5 @@
 import type { Clock } from '../../src/application/ports/clock.js';
+import type { GameRepository } from '../../src/application/ports/game-repository.js';
 import {
   StaleEventError,
   type EventRepository,
@@ -21,6 +22,7 @@ import {
   type UserRepository,
 } from '../../src/application/ports/user-repository.js';
 import { Event, type EventProps } from '../../src/domain/event/event.js';
+import { Game, type GameProps } from '../../src/domain/game/game.js';
 import { Group, type GroupProps } from '../../src/domain/group/group.js';
 import { GroupInvite, type GroupInviteProps } from '../../src/domain/group/group-invite.js';
 import { JoinLink, type JoinLinkProps } from '../../src/domain/group/join-link.js';
@@ -236,6 +238,13 @@ export class InMemoryEventRepository implements EventRepository {
     const next = event.toProps();
     this.rows.set(event.id, {
       ...current,
+      gameSelection: {
+        ...current.gameSelection,
+        ballots: [
+          ...current.gameSelection.ballots.filter((b) => b.userId !== userId),
+          ...next.gameSelection.ballots.filter((b) => b.userId === userId),
+        ],
+      },
       invitees: current.invitees.map((i) =>
         i.userId === userId ? { ...next.invitees.find((n) => n.userId === userId)! } : i,
       ),
@@ -248,6 +257,72 @@ export class InMemoryEventRepository implements EventRepository {
 
   async delete(_tx: Tx, id: string) {
     this.rows.delete(id);
+  }
+}
+
+/** Custom games are visible to their creator and anyone sharing a group with them. */
+export class InMemoryGameRepository implements GameRepository {
+  readonly rows = new Map<string, GameProps>();
+
+  constructor(private readonly groups: InMemoryGroupRepository) {}
+
+  private visible(game: GameProps, viewerId: string): boolean {
+    if (!game.isCustom || game.createdById === viewerId) return true;
+    return [...this.groups.rows.values()].some(
+      (g) =>
+        !g.archivedAt &&
+        g.members.some((m) => m.userId === viewerId) &&
+        g.members.some((m) => m.userId === game.createdById),
+    );
+  }
+
+  async findByIds(_tx: Tx, ids: readonly string[]) {
+    return ids.flatMap((id) => {
+      const row = this.rows.get(id);
+      return row ? [Game.rehydrate(row)] : [];
+    });
+  }
+
+  async findVisible(tx: Tx, ids: readonly string[], viewerId: string) {
+    return (await this.findByIds(tx, ids)).filter((g) => this.visible(g.toProps(), viewerId));
+  }
+
+  async search(_tx: Tx, query: { text: string; viewerId: string; limit: number }) {
+    const text = query.text.toLowerCase();
+    const rank = (name: string) => (name === text ? 0 : name.startsWith(text) ? 1 : 2);
+    return [...this.rows.values()]
+      .filter((g) => g.name.toLowerCase().includes(text) && this.visible(g, query.viewerId))
+      .sort(
+        (a, b) =>
+          rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()) ||
+          a.name.toLowerCase().localeCompare(b.name.toLowerCase()),
+      )
+      .slice(0, query.limit)
+      .map((g) => Game.rehydrate(g));
+  }
+
+  async create(_tx: Tx, game: Game) {
+    this.rows.set(game.id, game.toProps());
+  }
+
+  /** Test helper: a BGG game in the catalog. */
+  addBggGame(props: Partial<GameProps> & { id: string; name: string }) {
+    this.rows.set(props.id, {
+      bggId: Math.floor(Math.random() * 1e6),
+      year: null,
+      minPlayers: null,
+      maxPlayers: null,
+      minPlaytime: null,
+      maxPlaytime: null,
+      weight: null,
+      thumbnailUrl: null,
+      imageUrl: null,
+      isCustom: false,
+      createdById: null,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      ...props,
+    });
+    return props.id;
   }
 }
 

@@ -25,7 +25,24 @@ properties:
       $ref: ./DateOptionInput.yaml
   availabilityDeadline:
     $ref: ./NullableDateTime.yaml
+  gameMode:
+    description: Defaults to `fixed`.
+    $ref: ./GameMode.yaml
+  voteMethod:
+    description: For `host_list`. Defaults to `approval`.
+    $ref: ./VoteMethod.yaml
+  votingDeadline:
+    $ref: ./NullableDateTime.yaml
+  liveResults:
+    type: boolean
+  gameIds:
+    description: The games for a `fixed` night, or the shortlist for `host_list`.
+    type: array
+    maxItems: 20
+    uniqueItems: true
+    items:
+      $ref: ./Id.yaml
   publish:
     type: boolean
     default: false
-    description: Publish straight away instead of saving a draft (needs at least one date option).
+    description: Publish straight away instead of saving a draft (needs at least one date option). A shortlist with 2+ games opens voting.

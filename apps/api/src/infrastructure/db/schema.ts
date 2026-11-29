@@ -1,11 +1,14 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
   pgTable,
   primaryKey,
+  real,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -143,6 +146,14 @@ export const eventStatus = pgEnum('event_status', [
 ]);
 export const availability = pgEnum('availability', ['yes', 'if_needed', 'no']);
 export const rsvp = pgEnum('rsvp', ['pending', 'going', 'maybe', 'declined']);
+export const gameMode = pgEnum('game_mode', ['fixed', 'host_list']);
+export const voteMethod = pgEnum('vote_method', ['approval']);
+export const gameSelectionStatus = pgEnum('game_selection_status', [
+  'not_started',
+  'voting',
+  'voting_closed',
+  'decided',
+]);
 
 export const events = pgTable(
   'events',
@@ -163,6 +174,12 @@ export const events = pgTable(
     availabilityDeadline: timestamp({ withTimezone: true }),
     /** One of this event's date options (not a FK, to avoid a cycle with event_date_options). */
     confirmedDateOptionId: uuid(),
+    gameMode: gameMode().notNull().default('fixed'),
+    /** Null for `fixed`. */
+    voteMethod: voteMethod(),
+    gameSelectionStatus: gameSelectionStatus().notNull().default('not_started'),
+    votingDeadline: timestamp({ withTimezone: true }),
+    liveResults: boolean().notNull().default(false),
     ...timestamps,
     /** Optimistic-concurrency counter for host edits. Exposed as the ETag. */
     version: integer().notNull().default(0),
@@ -215,4 +232,101 @@ export const availabilityResponses = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.dateOptionId, t.userId] }), index().on(t.eventId)],
+);
+
+// ---- Games ----
+
+export const games = pgTable(
+  'games',
+  {
+    id: uuid().primaryKey(),
+    /** BoardGameGeek thing ID; null for custom games. */
+    bggId: integer().unique(),
+    name: text().notNull(),
+    year: integer(),
+    minPlayers: integer(),
+    maxPlayers: integer(),
+    minPlaytime: integer(),
+    maxPlaytime: integer(),
+    /** BGG complexity, 1–5. */
+    weight: real(),
+    thumbnailUrl: text(),
+    imageUrl: text(),
+    isCustom: boolean().notNull().default(false),
+    /** Who added a custom game; it is visible to people who share a group with them. */
+    createdById: uuid().references(() => users.id, { onDelete: 'set null' }),
+    metadataRefreshedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.createdById)],
+);
+
+// ---- Game selection ----
+
+export const eventCandidates = pgTable(
+  'event_candidates',
+  {
+    id: uuid().primaryKey(),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    gameId: uuid()
+      .notNull()
+      .references(() => games.id),
+    addedById: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.eventId, t.gameId)],
+);
+
+/** BR-10: one ballot per voter and event. An approval ballot may tick nothing. */
+export const ballots = pgTable(
+  'ballots',
+  {
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    method: voteMethod().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
+);
+
+export const ballotEntries = pgTable(
+  'ballot_entries',
+  {
+    eventId: uuid().notNull(),
+    userId: uuid().notNull(),
+    candidateId: uuid()
+      .notNull()
+      .references(() => eventCandidates.id, { onDelete: 'cascade' }),
+    /** Approval: 1. (Ranked: position; scored: 0–5, in Phase 2.) */
+    value: smallint().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.userId, t.candidateId] }),
+    foreignKey({
+      columns: [t.eventId, t.userId],
+      foreignColumns: [ballots.eventId, ballots.userId],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const eventSelectedGames = pgTable(
+  'event_selected_games',
+  {
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    gameId: uuid()
+      .notNull()
+      .references(() => games.id),
+    position: smallint().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.gameId] })],
 );

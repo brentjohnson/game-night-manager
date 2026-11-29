@@ -1,9 +1,11 @@
-import type { User } from '@gnm/api-client';
+import type { Game, GameMode, User } from '@gnm/api-client';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useCreateEvent } from '../../api/events';
 import { useGroup, useMembers } from '../../api/groups';
 import { Avatar } from '../../components/Avatar';
+import { GamePicker } from '../../components/GamePicker';
+import { GameRow } from '../../components/GameRow';
 import { zonedInputToIso } from '../../datetime';
 import { errorMessage } from '../../errors';
 
@@ -31,6 +33,10 @@ export function NewEvent({ user }: { user: User }) {
   const [deadline, setDeadline] = useState('');
   const [everyone, setEveryone] = useState(true);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [gameMode, setGameMode] = useState<GameMode>('fixed');
+  const [games, setGames] = useState<Game[]>([]);
+  const [votingDeadline, setVotingDeadline] = useState('');
+  const [liveResults, setLiveResults] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const filled = dates.filter((d) => d.startsAt);
@@ -57,7 +63,11 @@ export function NewEvent({ user }: { user: User }) {
     }
     let dateOptions;
     let availabilityDeadline: string | null = null;
+    let votingDeadlineIso: string | null = null;
     try {
+      if (votingDeadline && gameMode === 'host_list') {
+        votingDeadlineIso = zonedInputToIso(votingDeadline, timeZone);
+      }
       dateOptions = filled.map((d) => ({
         startsAt: zonedInputToIso(d.startsAt, timeZone),
         endsAt: d.endsAt ? zonedInputToIso(d.endsAt, timeZone) : null,
@@ -76,6 +86,9 @@ export function NewEvent({ user }: { user: User }) {
         ...(!everyone && { inviteeIds: [...picked] }),
         dateOptions,
         availabilityDeadline,
+        gameMode,
+        gameIds: games.map((g) => g.id),
+        ...(gameMode === 'host_list' && { votingDeadline: votingDeadlineIso, liveResults }),
         publish,
       },
       { onSuccess: (event) => navigate(`/events/${event.id}`) },
@@ -237,6 +250,87 @@ export function NewEvent({ user }: { user: User }) {
                 </label>
               ))}
             </div>
+          )}
+        </section>
+
+        <section className="tile stack">
+          <h2>Choosing the game</h2>
+          <div className="choice-cards" role="radiogroup" aria-label="How the game is chosen">
+            {(
+              [
+                ['fixed', 'You pick', 'Choose the game (or games) yourself. No vote.'],
+                ['host_list', 'Shortlist vote', 'Offer a few games and everyone votes.'],
+              ] as const
+            ).map(([mode, title, text]) => (
+              <label key={mode} className="choice">
+                <input
+                  type="radio"
+                  name="game-mode"
+                  checked={gameMode === mode}
+                  onChange={() => setGameMode(mode)}
+                />
+                <span className="face">
+                  <strong>{title}</strong>
+                  <span className="small muted">{text}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {games.length > 0 && (
+            <div>
+              {games.map((game) => (
+                <GameRow
+                  key={game.id}
+                  game={game}
+                  action={
+                    <button
+                      type="button"
+                      className="btn sm alt"
+                      onClick={() => setGames((list) => list.filter((g) => g.id !== game.id))}
+                    >
+                      Remove
+                    </button>
+                  }
+                />
+              ))}
+            </div>
+          )}
+          <GamePicker
+            label={
+              gameMode === 'fixed'
+                ? 'Pick the game (optional, you can decide later)'
+                : 'Add games to the shortlist'
+            }
+            excludeIds={games.map((g) => g.id)}
+            disabled={games.length >= (gameMode === 'fixed' ? 10 : 20)}
+            onPick={(game) => setGames((list) => [...list, game])}
+          />
+          {gameMode === 'host_list' && (
+            <>
+              <p className="small muted">
+                Thumbs-up vote: everyone ticks every game they'd happily play, and the most ticks
+                wins. Voting opens when you send it, if the shortlist has 2 or more games.
+              </p>
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="ev-vote-deadline">Voting closes (optional)</label>
+                  <input
+                    id="ev-vote-deadline"
+                    type="datetime-local"
+                    value={votingDeadline}
+                    onChange={(e) => setVotingDeadline(e.target.value)}
+                  />
+                </div>
+              </div>
+              <label className="check" style={{ width: 'max-content', maxWidth: '100%' }}>
+                <input
+                  type="checkbox"
+                  checked={liveResults}
+                  onChange={(e) => setLiveResults(e.target.checked)}
+                />
+                Show results while voting is open
+              </label>
+            </>
           )}
         </section>
 

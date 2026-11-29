@@ -13,3 +13,12 @@ properties:
     $ref: ./TimeZone.yaml
   availabilityDeadline:
     $ref: ./NullableDateTime.yaml
+  gameMode:
+    description: Can change until voting opens. Changing it clears the shortlist and picked games.
+    $ref: ./GameMode.yaml
+  voteMethod:
+    $ref: ./VoteMethod.yaml
+  votingDeadline:
+    $ref: ./NullableDateTime.yaml
+  liveResults:
+    type: boolean

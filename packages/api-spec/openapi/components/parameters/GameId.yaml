@@ -1,0 +1,5 @@
+name: gameId
+in: path
+required: true
+schema:
+  $ref: ../schemas/Id.yaml

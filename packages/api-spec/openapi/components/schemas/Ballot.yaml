@@ -1,0 +1,6 @@
+description: |
+  One voter's ballot. Its shape depends on the event's vote method, named by `method`.
+  Each shape pins `method` with `const`, so `oneOf` tells them apart. (No `discriminator`:
+  AJV can't use its `mapping`, and without one openapi-typescript mistypes `method`.)
+oneOf:
+  - $ref: ./ApprovalBallot.yaml

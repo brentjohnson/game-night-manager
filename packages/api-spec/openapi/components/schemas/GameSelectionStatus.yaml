@@ -1,0 +1,5 @@
+type: string
+description: |
+  `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
+  A `fixed` game night goes straight to `decided` once the host picks its games.
+enum: [not_started, voting, voting_closed, decided]

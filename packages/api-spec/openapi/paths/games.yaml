@@ -1,0 +1,55 @@
+get:
+  operationId: searchGames
+  tags: [Games]
+  summary: Search the game catalog
+  description: |
+    Case-insensitive name search. Returns BoardGameGeek games and custom games added by you or
+    by someone who shares a group with you. (BoardGameGeek search is added later.)
+  parameters:
+    - name: query
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  responses:
+    '200':
+      description: Matches, best first.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GameList.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+post:
+  operationId: createCustomGame
+  tags: [Games]
+  summary: Add a custom game
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateCustomGameRequest.yaml
+  responses:
+    '201':
+      description: The new game.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Game.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml

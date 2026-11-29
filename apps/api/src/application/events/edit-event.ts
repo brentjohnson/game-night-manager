@@ -1,3 +1,4 @@
+import type { GameMode, VoteMethod } from '../../domain/event/game-selection.js';
 import type { Actor } from '../auth.js';
 import { assertIsHost } from '../authz/event-policy.js';
 import { NotFoundError } from '../errors.js';
@@ -12,6 +13,10 @@ export interface UpdateEventCommand {
   location?: string | null;
   timeZone?: string;
   availabilityDeadline?: Date | null;
+  gameMode?: GameMode;
+  voteMethod?: VoteMethod;
+  votingDeadline?: Date | null;
+  liveResults?: boolean;
   /** From If-Match. */
   expectedVersion?: number;
 }
@@ -20,14 +25,26 @@ export class UpdateEvent {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, cmd: UpdateEventCommand): Promise<EventView> {
-    const { eventId, expectedVersion, ...changes } = cmd;
+    const {
+      eventId,
+      expectedVersion,
+      gameMode,
+      voteMethod,
+      votingDeadline,
+      liveResults,
+      ...changes
+    } = cmd;
+    const settings = { mode: gameMode, voteMethod, votingDeadline, liveResults };
     return runEventCommand(
       this.deps,
       actor,
       eventId,
       ({ event, now }) => {
         assertIsHost(event, actor);
-        event.edit(changes, now);
+        if (Object.values(changes).some((v) => v !== undefined)) event.edit(changes, now);
+        if (Object.values(settings).some((v) => v !== undefined)) {
+          event.configureGameSelection(settings, now);
+        }
       },
       { expectedVersion },
     );

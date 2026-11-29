@@ -1,0 +1,41 @@
+type: object
+required: [visible, method, ballotCount, voterCount, results, winnerCandidateIds]
+properties:
+  visible:
+    type: boolean
+    description: False while voting is open without live results; `results` is then empty.
+  method:
+    oneOf:
+      - $ref: ./VoteMethod.yaml
+      - type: 'null'
+  ballotCount:
+    type: integer
+    minimum: 0
+  voterCount:
+    type: integer
+    minimum: 0
+    description: Invitees who may vote.
+  results:
+    description: Best first. Tied candidates share a rank.
+    type: array
+    items:
+      type: object
+      required: [candidateId, game, score, rank, tied]
+      properties:
+        candidateId:
+          $ref: ./Id.yaml
+        game:
+          $ref: ./Game.yaml
+        score:
+          type: number
+          description: For approval, the number of ballots that ticked it.
+        rank:
+          type: integer
+          minimum: 1
+        tied:
+          type: boolean
+  winnerCandidateIds:
+    description: The top-scoring candidates (several when tied; empty with no votes).
+    type: array
+    items:
+      $ref: ./Id.yaml

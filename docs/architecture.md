@@ -197,9 +197,9 @@ flowchart LR
 | GET / PUT | `/users/{userId}/lists/top10` | Get, or replace the whole ordered list (PUT only for self) |
 | GET / PUT | `/users/{userId}/lists/want-to-play` | Same |
 | POST / DELETE | `/me/collection/{gameId}` | Manually add or remove a game |
-| GET | `/games?query=` | Catalog search (local cache, BGG fallback) |
+| GET | `/games?query=` | Catalog search (local cache, BGG fallback once API access is approved). Custom games show only to people sharing a group with their creator. |
 | GET | `/games/{gameId}` | Game details |
-| POST | `/games` | Create a custom (non-BGG) game (P1) |
+| POST | `/games` | Create a custom (non-BGG) game. Pulled into Phase 1 so games can be chosen before BGG access (ADR 0008). |
 
 **Groups**
 
@@ -234,7 +234,7 @@ flowchart LR
 | GET | `/events/{eventId}/availability` | Tally matrix |
 | POST | `/events/{eventId}/confirm-date` | Host picks the final date option |
 | PUT | `/events/{eventId}/rsvp` | Caller's RSVP |
-| GET / POST | `/events/{eventId}/candidates` | Game candidates / suggest or add |
+| POST | `/events/{eventId}/candidates` | Add a candidate (host shortlist; invitee suggestions in Phase 2). Candidates are listed in the event's `gameSelection`. |
 | DELETE | `/events/{eventId}/candidates/{candidateId}` | Remove (suggester or host) |
 | POST | `/events/{eventId}/game-selection/open-voting` · `/close-voting` | Lifecycle transitions |
 | PUT | `/events/{eventId}/ballot` | Caller's ballot (shape depends on vote method; `oneOf` discriminated by `method`) |
@@ -320,6 +320,8 @@ Invites and join links started inside Group but were split out: their invariants
 Event is the largest aggregate. At this scale, loading the whole event with its children per command is fine and keeps invariants simple. Revisit if events ever grow large.
 
 Every event command locks the event row (`SELECT … FOR UPDATE`) for its transaction, so concurrent poll answers serialize instead of overwriting each other. Host commands save the whole aggregate and bump `version`; invitee commands (availability, RSVP) save only that invitee's rows and leave `version` alone. When a member leaves a group (BR-5), open events they host are cancelled and they are dropped from the rest. Availability deadlines are shown but not enforced yet; the host closes the poll by confirming a date.
+
+Game selection is a `GameSelection` object inside the Event aggregate, with its own status: `not_started` → `voting` → `voting_closed` → `decided` (a `fixed` pick goes straight to `decided`). Publishing opens the vote when the shortlist has 2+ games. Results are hidden from everyone, host included, until voting closes, unless the host turns on live results. Ballots are invitee responses like availability: saved per voter, no version bump.
 
 **Vote tallying** uses the strategy pattern:
 
@@ -459,16 +461,16 @@ erDiagram
 | `group_members` | PK(`group_id`,`user_id`), `role` enum(`owner`,`admin`,`member`), `joined_at`. Partial unique index on (`group_id`) where role = owner (BR-7). |
 | `group_invites` | `id`, `group_id`, `invitee_id`, `invited_by_id`, `status` enum(`pending`,`accepted`,`declined`,`revoked`), `created_at`, `responded_at`. Partial unique index on (`group_id`,`invitee_id`) where pending. |
 | `group_join_links` | `id`, `group_id`, `token_hash` (SHA-256) unique, `code_hash` (SHA-256 of the normalized short code) unique, `created_by_id`, `created_at`, `expires_at`, `max_uses`, `use_count`, `revoked_at`. Both secrets are hashed (BR-8), so the link and code are shown only when created. |
-| `games` | `id`, `bgg_id` int unique null, `name`, `year`, `min_players`, `max_players`, `min_playtime`, `max_playtime`, `weight` numeric, `thumbnail_url`, `image_url`, `is_custom`, `created_by` null, `metadata_refreshed_at` |
+| `games` | `id`, `bgg_id` int unique null, `name`, `year`, `min_players`, `max_players`, `min_playtime`, `max_playtime`, `weight` real, `thumbnail_url`, `image_url`, `is_custom`, `created_by_id` null (FK, set null), `metadata_refreshed_at`, `created_at` |
 | `collection_entries` | PK(`user_id`,`game_id`), `source` enum(`bgg`,`manual`), `bgg_status` jsonb, `added_at` |
 | `list_entries` | PK(`user_id`,`list_type`,`game_id`), `list_type` enum(`top10`,`want_to_play`), `rank` smallint null. Unique(`user_id`,`list_type`,`rank`) where rank is not null. |
-| `events` | `id`, `group_id`, `host_id`, `title`, `description`, `location`, `time_zone`, `status` enum(`draft`,`date_polling`,`scheduled`,`completed`,`cancelled`), `availability_deadline`, `confirmed_date_option_id` null, `game_mode` enum, `vote_method` enum null, `game_selection_status` enum(`not_started`,`suggesting`,`voting`,`decided`), `suggestions_deadline`, `voting_deadline`, `live_results` bool, `version` int (ETag), timestamps. Index on (`group_id`,`status`). `confirmed_date_option_id` has no FK (the options are rewritten on host saves); the aggregate keeps it valid. Game selection columns arrive with that slice. |
+| `events` | `id`, `group_id`, `host_id`, `title`, `description`, `location`, `time_zone`, `status` enum(`draft`,`date_polling`,`scheduled`,`completed`,`cancelled`), `availability_deadline`, `confirmed_date_option_id` null, `game_mode` enum, `vote_method` enum null, `game_selection_status` enum(`not_started`,`voting`,`voting_closed`,`decided`; `suggesting` in Phase 2), `suggestions_deadline` (Phase 2), `voting_deadline`, `live_results` bool, `version` int (ETag), timestamps. Index on (`group_id`,`status`). `confirmed_date_option_id` has no FK (the options are rewritten on host saves); the aggregate keeps it valid. |
 | `event_invitees` | PK(`event_id`,`user_id`), `rsvp` enum(`pending`,`going`,`maybe`,`declined`), `rsvp_at` |
 | `event_date_options` | `id`, `event_id`, `starts_at` timestamptz, `ends_at` null |
 | `availability_responses` | PK(`date_option_id`,`user_id`), `event_id` FK (indexed, for loading an event's answers in one query), `availability` enum(`yes`,`if_needed`,`no`), `updated_at` |
-| `event_candidates` | `id`, `event_id`, `game_id`, `suggested_by`, `created_at`. Unique(`event_id`,`game_id`). |
-| `ballots` | `id`, `event_id`, `user_id`, `method`, `updated_at`. Unique(`event_id`,`user_id`). |
-| `ballot_entries` | PK(`ballot_id`,`candidate_id`), `value` smallint (approval=1, ranked=position, scored=0–5) |
+| `event_candidates` | `id`, `event_id`, `game_id`, `added_by_id`, `created_at`. Unique(`event_id`,`game_id`). |
+| `ballots` | PK(`event_id`,`user_id`) (BR-10), `method`, `updated_at`. A ballot can have no entries (an approval vote for nothing). |
+| `ballot_entries` | PK(`event_id`,`user_id`,`candidate_id`), FK (`event_id`,`user_id`) → `ballots` and `candidate_id` → `event_candidates`, both cascading. `value` smallint (approval=1, ranked=position, scored=0–5) |
 | `event_selected_games` | PK(`event_id`,`game_id`), `position` |
 | `plays` | `id`, `group_id`, `event_id` null, `game_id`, `played_at`, `duration_minutes`, `is_coop`, `coop_result` enum null, `notes`, `recorded_by`, `created_at` |
 | `play_participants` | `id`, `play_id`, `user_id` null, `guest_name` null (check: exactly one set), `team`, `score` numeric null, `position` null, `is_winner`, `is_new_player` |

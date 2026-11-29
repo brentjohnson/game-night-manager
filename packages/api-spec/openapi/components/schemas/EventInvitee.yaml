@@ -1,5 +1,5 @@
 type: object
-required: [user, rsvp, answeredAllDates]
+required: [user, rsvp, answeredAllDates, voted]
 properties:
   user:
     $ref: ./PublicUser.yaml
@@ -8,3 +8,6 @@ properties:
   answeredAllDates:
     type: boolean
     description: True when they have marked every date option (relevant while polling).
+  voted:
+    type: boolean
+    description: True when they have cast a ballot (their choices stay private).

@@ -13,8 +13,18 @@ import {
   DeleteEvent,
   PublishEvent,
 } from './application/events/lifecycle.js';
+import {
+  AddCandidate,
+  CastBallot,
+  CloseVoting,
+  GetVoteResults,
+  OpenVoting,
+  RemoveCandidate,
+  SetSelectedGames,
+} from './application/events/game-selection.js';
 import { ListGroupEvents } from './application/events/list-group-events.js';
 import { SetAvailability, SetRsvp } from './application/events/responses.js';
+import { CreateCustomGame, GetGame, SearchGames } from './application/games/game-catalog.js';
 import { ChangeMemberRole } from './application/groups/change-member-role.js';
 import { CreateGroup } from './application/groups/create-group.js';
 import { DeleteGroup } from './application/groups/delete-group.js';
@@ -36,6 +46,7 @@ import { PreviewJoinLink } from './application/join-links/preview-join-link.js';
 import { RevokeJoinLink } from './application/join-links/revoke-join-link.js';
 import type { Clock } from './application/ports/clock.js';
 import type { EventRepository } from './application/ports/event-repository.js';
+import type { GameRepository } from './application/ports/game-repository.js';
 import type { GroupInviteRepository } from './application/ports/group-invite-repository.js';
 import type { GroupRepository } from './application/ports/group-repository.js';
 import type { IdGenerator } from './application/ports/id-generator.js';
@@ -56,6 +67,7 @@ export interface Adapters {
   invites: GroupInviteRepository;
   joinLinks: JoinLinkRepository;
   events: EventRepository;
+  games: GameRepository;
   tokens: SecretTokens;
   clock: Clock;
   ids: IdGenerator;
@@ -110,6 +122,18 @@ export function createUseCases(a: Adapters) {
     setAvailability: new SetAvailability(a),
     confirmDate: new ConfirmDate(a),
     setRsvp: new SetRsvp(a),
+
+    addCandidate: new AddCandidate(a),
+    removeCandidate: new RemoveCandidate(a),
+    openVoting: new OpenVoting(a),
+    closeVoting: new CloseVoting(a),
+    setSelectedGames: new SetSelectedGames(a),
+    castBallot: new CastBallot(a),
+    getVoteResults: new GetVoteResults(a),
+
+    searchGames: new SearchGames(a),
+    getGame: new GetGame(a),
+    createCustomGame: new CreateCustomGame(a),
   };
 }
 

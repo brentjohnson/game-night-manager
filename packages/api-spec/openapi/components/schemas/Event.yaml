@@ -17,6 +17,7 @@ required:
   - endsAt
   - invitees
   - respondedCount
+  - gameSelection
   - viewer
   - createdAt
   - updatedAt
@@ -66,6 +67,8 @@ properties:
     type: integer
     minimum: 0
     description: Invitees who have marked every date option.
+  gameSelection:
+    $ref: ./GameSelection.yaml
   viewer:
     type: object
     description: The caller's relationship to the event.

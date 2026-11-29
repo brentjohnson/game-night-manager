@@ -1,0 +1,30 @@
+parameters:
+  - $ref: ../components/parameters/EventId.yaml
+post:
+  operationId: addEventCandidate
+  tags: [Game selection]
+  summary: Add a game to the shortlist
+  description: 'Host only, for `host_list` game nights, until voting closes.'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/AddCandidateRequest.yaml
+  responses:
+    '201':
+      description: The event, with the new candidate.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Event.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

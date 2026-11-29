@@ -5,9 +5,11 @@ import { requireVisibleEvent } from '../authz/event-policy.js';
 import { BadRequestError, ConflictError, PreconditionFailedError } from '../errors.js';
 import type { Clock } from '../ports/clock.js';
 import { StaleEventError, type EventRepository } from '../ports/event-repository.js';
+import type { GameRepository } from '../ports/game-repository.js';
 import type { GroupRepository } from '../ports/group-repository.js';
 import type { Tx, UnitOfWork } from '../ports/unit-of-work.js';
 import type { UserRepository } from '../ports/user-repository.js';
+import { gamesById } from '../games/shared.js';
 import { usersById } from '../groups/shared.js';
 import type { EventView } from './views.js';
 
@@ -16,6 +18,7 @@ export interface EventDeps {
   events: EventRepository;
   groups: GroupRepository;
   users: UserRepository;
+  games: GameRepository;
   clock: Clock;
 }
 
@@ -34,14 +37,22 @@ export async function loadVisibleEvent(
 }
 
 export async function buildEventView(
-  users: UserRepository,
+  deps: Pick<EventDeps, 'users' | 'games'>,
   tx: Tx,
   event: Event,
   group: Group,
   viewerId: string,
 ): Promise<EventView> {
-  const people = await usersById(users, tx, [event.hostId, ...event.invitees.map((i) => i.userId)]);
-  return { event, group, people, viewerId };
+  const selection = event.gameSelection;
+  const [people, games] = await Promise.all([
+    usersById(deps.users, tx, [
+      event.hostId,
+      ...event.invitees.map((i) => i.userId),
+      ...selection.candidates.map((c) => c.addedById),
+    ]),
+    gamesById(deps.games, tx, selection.gameIds),
+  ]);
+  return { event, group, people, games, viewerId };
 }
 
 /** BR-1: invitees must be current members of the event's group. */
@@ -74,7 +85,7 @@ export async function runEventCommand(
     } else {
       await saveEvent(deps.events, tx, event);
     }
-    return buildEventView(deps.users, tx, event, group, actor.userId);
+    return buildEventView(deps, tx, event, group, actor.userId);
   });
 }
 

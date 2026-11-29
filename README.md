@@ -10,8 +10,9 @@ with a spec-first OpenAPI contract.
 - [Auth0 setup](docs/auth0-setup.md)
 
 **Status:** Phase 1 (MVP) in progress. Sign-in, onboarding, groups (roles, direct invites,
-join links and codes) and event scheduling (drafts, date polls, confirming a date, RSVPs) work
-end to end. Game selection, notifications and play logging come next.
+join links and codes), event scheduling (drafts, date polls, confirming a date, RSVPs) and game
+selection (host pick, or a shortlist with a thumbs-up vote; custom games) work end to end.
+Notifications, BGG game search and play logging come next.
 
 ## Repository layout
 

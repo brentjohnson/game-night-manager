@@ -228,7 +228,7 @@ Game selection runs **alongside** date scheduling. It has its own small lifecycl
 | `ranked` | Rank some or all candidates. | **Borda count** (n−1 points for 1st, …); unranked = 0. Instant-runoff as an option (P2). |
 | `scored` | Give each candidate 0–5 stars. | Highest total score. Average shown as secondary. |
 
-- Results stay **hidden until voting closes** by default. The host can choose "show live results" instead.
+- Results stay **hidden until voting closes** by default. The host can choose "show live results" instead. Hidden means hidden from the host too; everyone sees how many have voted.
 - The host closes voting manually or at a deadline. The host can then **pick the top N** winners (for a night with multiple games), or override the result.
 - Ties are shown to the host, who chooses.
 

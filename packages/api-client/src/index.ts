@@ -18,6 +18,11 @@ export type EventStatus = Schemas['EventStatus'];
 export type Availability = Schemas['Availability'];
 export type Rsvp = Schemas['Rsvp'];
 export type AvailabilityTally = Schemas['AvailabilityTally'];
+export type Game = Schemas['Game'];
+export type GameMode = Schemas['GameMode'];
+export type GameSelection = Schemas['GameSelection'];
+export type Candidate = Schemas['Candidate'];
+export type VoteResults = Schemas['VoteResults'];
 export type Problem = Schemas['Problem'];
 export type ApiClient = Client<paths>;
 

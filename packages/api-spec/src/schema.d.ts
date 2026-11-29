@@ -106,6 +106,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the game catalog
+         * @description Case-insensitive name search. Returns BoardGameGeek games and custom games added by you or
+         *     by someone who shares a group with you. (BoardGameGeek search is added later.)
+         */
+        get: operations["searchGames"];
+        put?: never;
+        /** Add a custom game */
+        post: operations["createCustomGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{gameId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: components["parameters"]["GameId"];
+            };
+            cookie?: never;
+        };
+        /** Get a game */
+        get: operations["getGame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups": {
         parameters: {
             query?: never;
@@ -604,6 +645,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{eventId}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a game to the shortlist
+         * @description Host only, for `host_list` game nights, until voting closes.
+         */
+        post: operations["addEventCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/candidates/{candidateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+                candidateId: components["parameters"]["CandidateId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a game from the shortlist
+         * @description Host only, until voting closes. Votes for it are dropped. An open vote keeps at least 2 candidates.
+         */
+        delete: operations["removeEventCandidate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/game-selection/open-voting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open voting on the shortlist
+         * @description Host only. Needs a published game night and at least 2 candidates.
+         */
+        post: operations["openVoting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/game-selection/close-voting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close voting
+         * @description Host only. Results become visible to everyone; the host then confirms the games.
+         */
+        post: operations["closeVoting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/ballot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cast or change your vote
+         * @description Invitees only, while voting is open (BR-10). Replaces any earlier ballot.
+         */
+        put: operations["setMyBallot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Vote results
+         * @description Hidden (`visible: false`) while voting is open, unless the host chose live results.
+         */
+        get: operations["getVoteResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/selected-games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm the games for the night
+         * @description Host only. For `fixed`, any games from the catalog, at any time. For `host_list`, candidates
+         *     from the shortlist once voting has closed: usually the winner(s), but the host may override.
+         */
+        put: operations["setSelectedGames"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -738,6 +935,43 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @example Wingspan */
+        GameName: string;
+        /** @description A catalog entry, from BoardGameGeek or added by a user as a custom game. */
+        Game: {
+            id: components["schemas"]["Id"];
+            /** @description BoardGameGeek thing ID; null for custom games. */
+            bggId: number | null;
+            name: components["schemas"]["GameName"];
+            year: number | null;
+            minPlayers: number | null;
+            maxPlayers: number | null;
+            /** @description Minutes. */
+            minPlaytime: number | null;
+            /** @description Minutes. */
+            maxPlaytime: number | null;
+            /** @description BGG complexity, 1 (light) to 5 (heavy). */
+            weight: number | null;
+            /** Format: uri */
+            thumbnailUrl: string | null;
+            /** Format: uri */
+            imageUrl: string | null;
+            isCustom: boolean;
+        };
+        GameList: {
+            items: components["schemas"]["Game"][];
+        };
+        /** @description A game with no BoardGameGeek entry, such as a homebrew or prototype. */
+        CreateCustomGameRequest: {
+            name: components["schemas"]["GameName"];
+            year?: number | null;
+            minPlayers?: number | null;
+            maxPlayers?: number | null;
+            /** @description Minutes. */
+            minPlaytime?: number | null;
+            /** @description Minutes. */
+            maxPlaytime?: number | null;
+        };
         /** @description Pass as `cursor` to fetch the next page. Null on the last page. */
         Cursor: string | null;
         GroupPage: {
@@ -855,6 +1089,18 @@ export interface components {
         NullableDateTime: string | null;
         /** @enum {string} */
         Rsvp: "pending" | "going" | "maybe" | "declined";
+        /**
+         * @description How the games are chosen. `fixed`: the host picks them, no vote. `host_list`: the host
+         *     offers a shortlist and invitees vote.
+         * @enum {string}
+         */
+        GameMode: "fixed" | "host_list";
+        /**
+         * @description `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
+         *     A `fixed` game night goes straight to `decided` once the host picks its games.
+         * @enum {string}
+         */
+        GameSelectionStatus: "not_started" | "voting" | "voting_closed" | "decided";
         EventSummary: {
             id: components["schemas"]["Id"];
             groupId: components["schemas"]["Id"];
@@ -867,6 +1113,9 @@ export interface components {
             inviteeCount: number;
             respondedCount: number;
             myRsvp: components["schemas"]["Rsvp"] | null;
+            gameMode: components["schemas"]["GameMode"];
+            gameSelectionStatus: components["schemas"]["GameSelectionStatus"];
+            selectedGameNames: components["schemas"]["GameName"][];
             /** Format: date-time */
             createdAt: string;
         };
@@ -893,6 +1142,11 @@ export interface components {
             /** @description Must be after `startsAt`. */
             endsAt?: components["schemas"]["NullableDateTime"];
         };
+        /**
+         * @description How a shortlist is decided. `approval`: tick every game you would play; most ticks wins.
+         * @enum {string}
+         */
+        VoteMethod: "approval";
         CreateEventRequest: {
             /** @description Defaults to "Game Night". */
             title?: components["schemas"]["EventTitle"];
@@ -904,8 +1158,16 @@ export interface components {
             inviteeIds?: components["schemas"]["Id"][];
             dateOptions?: components["schemas"]["DateOptionInput"][];
             availabilityDeadline?: components["schemas"]["NullableDateTime"];
+            /** @description Defaults to `fixed`. */
+            gameMode?: components["schemas"]["GameMode"];
+            /** @description For `host_list`. Defaults to `approval`. */
+            voteMethod?: components["schemas"]["VoteMethod"];
+            votingDeadline?: components["schemas"]["NullableDateTime"];
+            liveResults?: boolean;
+            /** @description The games for a `fixed` night, or the shortlist for `host_list`. */
+            gameIds?: components["schemas"]["Id"][];
             /**
-             * @description Publish straight away instead of saving a draft (needs at least one date option).
+             * @description Publish straight away instead of saving a draft (needs at least one date option). A shortlist with 2+ games opens voting.
              * @default false
              */
             publish: boolean;
@@ -922,6 +1184,48 @@ export interface components {
             rsvp: components["schemas"]["Rsvp"];
             /** @description True when they have marked every date option (relevant while polling). */
             answeredAllDates: boolean;
+            /** @description True when they have cast a ballot (their choices stay private). */
+            voted: boolean;
+        };
+        /** @description A game on the shortlist. */
+        Candidate: {
+            id: components["schemas"]["Id"];
+            game: components["schemas"]["Game"];
+            addedBy: components["schemas"]["PublicUser"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ApprovalBallot: {
+            /** @constant */
+            method: "approval";
+            /** @description Every candidate you would happily play. Empty means none of them. */
+            approvedCandidateIds: components["schemas"]["Id"][];
+        };
+        /**
+         * @description One voter's ballot. Its shape depends on the event's vote method, named by `method`.
+         *     Each shape pins `method` with `const`, so `oneOf` tells them apart. (No `discriminator`:
+         *     AJV can't use its `mapping`, and without one openapi-typescript mistypes `method`.)
+         */
+        Ballot: components["schemas"]["ApprovalBallot"];
+        /** @description What the group will play, and the vote that decides it. */
+        GameSelection: {
+            mode: components["schemas"]["GameMode"];
+            /** @description Null for `fixed`. */
+            voteMethod: components["schemas"]["VoteMethod"] | null;
+            status: components["schemas"]["GameSelectionStatus"];
+            /** @description Shown to voters as a target. The host closes voting. */
+            votingDeadline: components["schemas"]["NullableDateTime"];
+            /** @description Show results while voting is open. Otherwise they appear once it closes. */
+            liveResults: boolean;
+            /** @description The shortlist, in the order games were added. Empty for `fixed`. */
+            candidates: components["schemas"]["Candidate"][];
+            /** @description The games for the night, in the host's order. Empty until decided. */
+            selectedGames: components["schemas"]["Game"][];
+            ballotCount: number;
+            /** @description The caller's ballot, or null if they haven't voted. */
+            myBallot: components["schemas"]["Ballot"] | null;
+            /** @description Voting is open and the caller is invited. */
+            canVote: boolean;
         };
         /** @enum {string} */
         Availability: "yes" | "if_needed" | "no";
@@ -953,6 +1257,7 @@ export interface components {
             invitees: components["schemas"]["EventInvitee"][];
             /** @description Invitees who have marked every date option. */
             respondedCount: number;
+            gameSelection: components["schemas"]["GameSelection"];
             /** @description The caller's relationship to the event. */
             viewer: {
                 isHost: boolean;
@@ -976,6 +1281,11 @@ export interface components {
             location?: components["schemas"]["EventLocation"];
             timeZone?: components["schemas"]["TimeZone"];
             availabilityDeadline?: components["schemas"]["NullableDateTime"];
+            /** @description Can change until voting opens. Changing it clears the shortlist and picked games. */
+            gameMode?: components["schemas"]["GameMode"];
+            voteMethod?: components["schemas"]["VoteMethod"];
+            votingDeadline?: components["schemas"]["NullableDateTime"];
+            liveResults?: boolean;
         };
         ReplaceInviteesRequest: {
             /** @description The full invitee set. The host stays invited even if omitted. */
@@ -1012,6 +1322,32 @@ export interface components {
         SetRsvpRequest: {
             /** @enum {string} */
             rsvp: "going" | "maybe" | "declined";
+        };
+        AddCandidateRequest: {
+            gameId: components["schemas"]["Id"];
+        };
+        VoteResults: {
+            /** @description False while voting is open without live results; `results` is then empty. */
+            visible: boolean;
+            method: components["schemas"]["VoteMethod"] | null;
+            ballotCount: number;
+            /** @description Invitees who may vote. */
+            voterCount: number;
+            /** @description Best first. Tied candidates share a rank. */
+            results: {
+                candidateId: components["schemas"]["Id"];
+                game: components["schemas"]["Game"];
+                /** @description For approval, the number of ballots that ticked it. */
+                score: number;
+                rank: number;
+                tied: boolean;
+            }[];
+            /** @description The top-scoring candidates (several when tied; empty with no votes). */
+            winnerCandidateIds: components["schemas"]["Id"][];
+        };
+        SetSelectedGamesRequest: {
+            /** @description In play order. For a shortlist, each must be a candidate. */
+            gameIds: components["schemas"]["Id"][];
         };
     };
     responses: {
@@ -1075,6 +1411,7 @@ export interface components {
     };
     parameters: {
         InviteId: components["schemas"]["Id"];
+        GameId: components["schemas"]["Id"];
         /** @description Maximum number of items to return. */
         Limit: number;
         /** @description Opaque cursor from a previous page's `nextCursor`. */
@@ -1092,6 +1429,7 @@ export interface components {
         EventScope: "upcoming" | "past";
         EventId: components["schemas"]["Id"];
         OptionId: components["schemas"]["Id"];
+        CandidateId: components["schemas"]["Id"];
     };
     requestBodies: never;
     headers: {
@@ -1242,6 +1580,81 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    searchGames: {
+        parameters: {
+            query: {
+                query: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matches, best first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createCustomGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomGameRequest"];
+            };
+        };
+        responses: {
+            /** @description The new game. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Game"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getGame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: components["parameters"]["GameId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Game"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
@@ -2128,6 +2541,200 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetRsvpRequest"];
+            };
+        };
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    addEventCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description The event, with the new candidate. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeEventCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+                candidateId: components["parameters"]["CandidateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    openVoting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    closeVoting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setMyBallot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ballot"];
+            };
+        };
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getVoteResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tally. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteResults"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSelectedGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSelectedGamesRequest"];
             };
         };
         responses: {

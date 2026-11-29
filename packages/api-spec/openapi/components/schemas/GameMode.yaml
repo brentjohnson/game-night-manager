@@ -1,0 +1,5 @@
+type: string
+description: |
+  How the games are chosen. `fixed`: the host picks them, no vote. `host_list`: the host
+  offers a shortlist and invitees vote.
+enum: [fixed, host_list]
