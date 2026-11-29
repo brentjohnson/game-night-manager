@@ -1,0 +1,37 @@
+parameters:
+  - $ref: ../components/parameters/JoinToken.yaml
+get:
+  operationId: previewJoinLink
+  tags: [Join links]
+  summary: See which group a join link or code leads to
+  responses:
+    '200':
+      description: The group behind the link.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/JoinPreview.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
+post:
+  operationId: joinGroup
+  tags: [Join links]
+  summary: Join a group with a link or code
+  description: Joining a group you already belong to succeeds without using up the link.
+  responses:
+    '200':
+      description: The group you joined.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import {
   IdentityAlreadyLinkedError,
   UsernameTakenError,
@@ -43,6 +43,35 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(userIdentities.providerSub, subject))
       .limit(1);
     return row ? toDomain(row.user) : null;
+  }
+
+  async findByUsername(tx: Tx, username: string): Promise<User | null> {
+    const [row] = await asDbTx(tx)
+      .select()
+      .from(users)
+      .where(eq(users.username, username))
+      .limit(1);
+    return row ? toDomain(row) : null;
+  }
+
+  async findByEmail(tx: Tx, email: string): Promise<User | null> {
+    // Emails aren't unique (two unlinked sign-in methods can share one); prefer the oldest.
+    const [row] = await asDbTx(tx)
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .orderBy(users.createdAt)
+      .limit(1);
+    return row ? toDomain(row) : null;
+  }
+
+  async findByIds(tx: Tx, ids: readonly string[]): Promise<User[]> {
+    if (ids.length === 0) return [];
+    const rows = await asDbTx(tx)
+      .select()
+      .from(users)
+      .where(inArray(users.id, [...ids]));
+    return rows.map(toDomain);
   }
 
   async isUsernameTaken(tx: Tx, username: string, exceptUserId: string): Promise<boolean> {

@@ -1,4 +1,16 @@
-import { boolean, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 // Column names are snake_case in Postgres (see `casing` in drizzle.config.ts and client.ts).
 const timestamps = {
@@ -6,19 +18,23 @@ const timestamps = {
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 };
 
-export const users = pgTable('users', {
-  id: uuid().primaryKey(),
-  /** Stored lowercase; null until onboarding. */
-  username: text().unique(),
-  displayName: text().notNull(),
-  /** Verified email only, stored lowercase. */
-  email: text(),
-  emailVerified: boolean().notNull().default(false),
-  avatarUrl: text(),
-  timeZone: text().notNull().default('UTC'),
-  bggUsername: text(),
-  ...timestamps,
-});
+export const users = pgTable(
+  'users',
+  {
+    id: uuid().primaryKey(),
+    /** Stored lowercase; null until onboarding. */
+    username: text().unique(),
+    displayName: text().notNull(),
+    /** Verified email only, stored lowercase. */
+    email: text(),
+    emailVerified: boolean().notNull().default(false),
+    avatarUrl: text(),
+    timeZone: text().notNull().default('UTC'),
+    bggUsername: text(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.email)], // exact-match lookup for invites
+);
 
 /** Maps identity-provider subjects (one or more per user) to local users. */
 export const userIdentities = pgTable(
@@ -32,4 +48,88 @@ export const userIdentities = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.userId)],
+);
+
+export const groupRole = pgEnum('group_role', ['owner', 'admin', 'member']);
+export const inviteStatus = pgEnum('invite_status', ['pending', 'accepted', 'declined', 'revoked']);
+
+export const groups = pgTable('groups', {
+  id: uuid().primaryKey(),
+  name: text().notNull(),
+  description: text(),
+  ...timestamps,
+  /** Set when the owner deletes the group; archived groups are hidden everywhere. */
+  archivedAt: timestamp({ withTimezone: true }),
+  /** Optimistic-concurrency counter, bumped on every save. Exposed as the ETag. */
+  version: integer().notNull().default(0),
+});
+
+export const groupMembers = pgTable(
+  'group_members',
+  {
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: groupRole().notNull(),
+    joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index().on(t.userId),
+    // BR-7: at most one owner per group (the aggregate guarantees at least one).
+    uniqueIndex('group_members_one_owner')
+      .on(t.groupId)
+      .where(sql`${t.role} = 'owner'`),
+  ],
+);
+
+export const groupInvites = pgTable(
+  'group_invites',
+  {
+    id: uuid().primaryKey(),
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    inviteeId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    invitedById: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: inviteStatus().notNull().default('pending'),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    respondedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('group_invites_one_pending')
+      .on(t.groupId, t.inviteeId)
+      .where(sql`${t.status} = 'pending'`),
+    index().on(t.inviteeId, t.status),
+  ],
+);
+
+export const groupJoinLinks = pgTable(
+  'group_join_links',
+  {
+    id: uuid().primaryKey(),
+    groupId: uuid()
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    /** SHA-256 hex of the URL token (BR-8: secrets are stored hashed). */
+    tokenHash: text().notNull().unique(),
+    /** SHA-256 hex of the normalized short code. */
+    codeHash: text().notNull().unique(),
+    createdById: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp({ withTimezone: true }),
+    maxUses: integer(),
+    useCount: integer().notNull().default(0),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.groupId)],
 );

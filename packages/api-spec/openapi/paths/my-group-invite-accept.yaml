@@ -1,0 +1,19 @@
+parameters:
+  - $ref: ../components/parameters/InviteId.yaml
+post:
+  operationId: acceptGroupInvite
+  tags: [Me]
+  summary: Accept a group invite
+  responses:
+    '200':
+      description: You are now a member of this group.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

@@ -10,6 +10,11 @@ export class UsernameTakenError extends Error {}
 export interface UserRepository {
   findById(tx: Tx, id: string): Promise<User | null>;
   findByIdentity(tx: Tx, subject: string): Promise<User | null>;
+  /** Exact match on the normalized (lowercase) username. */
+  findByUsername(tx: Tx, username: string): Promise<User | null>;
+  /** Exact match on the normalized (lowercase) verified email. */
+  findByEmail(tx: Tx, email: string): Promise<User | null>;
+  findByIds(tx: Tx, ids: readonly string[]): Promise<User[]>;
   isUsernameTaken(tx: Tx, username: string, exceptUserId: string): Promise<boolean>;
   /** Insert a new user and link it to an identity-provider subject. */
   create(tx: Tx, user: User, subject: string): Promise<void>;

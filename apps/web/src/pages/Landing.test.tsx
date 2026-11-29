@@ -6,9 +6,12 @@ const loginWithRedirect = vi.fn();
 vi.mock('@auth0/auth0-react', () => ({ useAuth0: () => ({ loginWithRedirect }) }));
 
 describe('Landing', () => {
-  it('starts the Auth0 sign-in when the button is pressed', () => {
+  it('starts the Auth0 sign-in and comes back to the page that was opened', () => {
+    window.history.pushState({}, '', '/join/TQ7M-4KXA');
     render(<Landing />);
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
-    expect(loginWithRedirect).toHaveBeenCalledOnce();
+    expect(loginWithRedirect).toHaveBeenCalledWith({
+      appState: { returnTo: '/join/TQ7M-4KXA' },
+    });
   });
 });

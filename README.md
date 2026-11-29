@@ -9,8 +9,8 @@ with a spec-first OpenAPI contract.
 - [Screen mockups](docs/mockups/index.html) (open in a browser)
 - [Auth0 setup](docs/auth0-setup.md)
 
-**Status:** Phase 0 (foundations). Sign-in, user provisioning and onboarding work end to end.
-Groups, events and voting come in Phase 1.
+**Status:** Phase 1 (MVP) in progress. Sign-in, onboarding and groups (roles, direct invites,
+join links and codes) work end to end. Events, voting, notifications and play logging come next.
 
 ## Repository layout
 

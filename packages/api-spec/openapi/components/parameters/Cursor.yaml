@@ -1,0 +1,8 @@
+name: cursor
+in: query
+required: false
+description: Opaque cursor from a previous page's `nextCursor`.
+schema:
+  type: string
+  minLength: 1
+  maxLength: 200

@@ -1,0 +1,48 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: listGroupInvites
+  tags: [Group invites]
+  summary: List a group's pending invites
+  description: Owner and admins.
+  responses:
+    '200':
+      description: Pending invites.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GroupInviteList.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+post:
+  operationId: createGroupInvite
+  tags: [Group invites]
+  summary: Invite a user to the group
+  description: Owner and admins. The user sees the invite on their dashboard.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateGroupInviteRequest.yaml
+  responses:
+    '201':
+      description: The invite.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GroupInvite.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

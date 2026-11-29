@@ -1,0 +1,8 @@
+type: object
+description: All members, owner first, then admins, then members, each by display name.
+required: [items]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./GroupMember.yaml

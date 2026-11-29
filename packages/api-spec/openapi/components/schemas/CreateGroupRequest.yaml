@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [name]
+properties:
+  name:
+    $ref: ./GroupName.yaml
+  description:
+    $ref: ./GroupDescription.yaml

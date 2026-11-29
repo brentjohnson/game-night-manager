@@ -1,0 +1,52 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+  - $ref: ../components/parameters/UserId.yaml
+patch:
+  operationId: updateGroupMember
+  tags: [Groups]
+  summary: Promote a member to admin, or demote an admin
+  description: Owner only.
+  requestBody:
+    required: true
+    content:
+      application/merge-patch+json:
+        schema:
+          $ref: ../components/schemas/UpdateGroupMemberRequest.yaml
+      application/json:
+        schema:
+          $ref: ../components/schemas/UpdateGroupMemberRequest.yaml
+  responses:
+    '200':
+      description: The updated membership.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GroupMember.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
+delete:
+  operationId: removeGroupMember
+  tags: [Groups]
+  summary: Remove a member, or leave the group
+  description: |
+    With your own user ID, you leave the group (the owner must transfer ownership first).
+    Otherwise the owner may remove anyone, and admins may remove plain members.
+  responses:
+    '204':
+      description: Removed.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

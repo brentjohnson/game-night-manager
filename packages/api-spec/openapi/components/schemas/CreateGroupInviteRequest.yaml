@@ -1,0 +1,7 @@
+type: object
+additionalProperties: false
+required: [userId]
+properties:
+  userId:
+    description: Find it with `GET /users/lookup`.
+    $ref: ./Id.yaml

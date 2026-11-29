@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [role]
+properties:
+  role:
+    description: Ownership moves only through `transfer-ownership`.
+    type: string
+    enum: [admin, member]

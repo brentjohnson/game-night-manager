@@ -1,0 +1,16 @@
+type: object
+description: The minimal profile other users may see. Never includes an email address.
+required: [id, username, displayName, avatarUrl]
+properties:
+  id:
+    $ref: ./Id.yaml
+  username:
+    oneOf:
+      - $ref: ./Username.yaml
+      - type: 'null'
+  displayName:
+    type: string
+    examples: [Riley Chen]
+  avatarUrl:
+    type: [string, 'null']
+    format: uri

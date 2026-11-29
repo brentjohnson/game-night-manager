@@ -1,4 +1,13 @@
 import type { Clock } from '../../src/application/ports/clock.js';
+import {
+  InviteAlreadyPendingError,
+  type GroupInviteRepository,
+} from '../../src/application/ports/group-invite-repository.js';
+import {
+  StaleGroupError,
+  type GroupRepository,
+} from '../../src/application/ports/group-repository.js';
+import type { JoinLinkRepository } from '../../src/application/ports/join-link-repository.js';
 import type { IdGenerator } from '../../src/application/ports/id-generator.js';
 import type { Tx, UnitOfWork } from '../../src/application/ports/unit-of-work.js';
 import {
@@ -6,6 +15,9 @@ import {
   UsernameTakenError,
   type UserRepository,
 } from '../../src/application/ports/user-repository.js';
+import { Group, type GroupProps } from '../../src/domain/group/group.js';
+import { GroupInvite, type GroupInviteProps } from '../../src/domain/group/group-invite.js';
+import { JoinLink, type JoinLinkProps } from '../../src/domain/group/join-link.js';
 import { User, type UserProps } from '../../src/domain/user/user.js';
 
 /** In-memory adapters for fast tests of use cases and HTTP handlers. */
@@ -29,6 +41,23 @@ export class InMemoryUserRepository implements UserRepository {
     return userId ? this.findById(tx, userId) : null;
   }
 
+  async findByUsername(_tx: Tx, username: string) {
+    const row = [...this.rows.values()].find((r) => r.username === username);
+    return row ? User.rehydrate(row) : null;
+  }
+
+  async findByEmail(_tx: Tx, email: string) {
+    const row = [...this.rows.values()].find((r) => r.email === email);
+    return row ? User.rehydrate(row) : null;
+  }
+
+  async findByIds(_tx: Tx, ids: readonly string[]) {
+    return ids.flatMap((id) => {
+      const row = this.rows.get(id);
+      return row ? [User.rehydrate(row)] : [];
+    });
+  }
+
   async isUsernameTaken(_tx: Tx, username: string, exceptUserId: string) {
     return [...this.rows.values()].some((r) => r.username === username && r.id !== exceptUserId);
   }
@@ -47,6 +76,121 @@ export class InMemoryUserRepository implements UserRepository {
     if (clash) throw new UsernameTakenError(props.username ?? '');
     this.rows.set(user.id, { ...props });
   }
+}
+
+/** Newest first by ID, which is how UUIDv7 (and sequentialIds) sort by creation time. */
+const newestFirst = <T extends { id: string }>(a: T, b: T) => b.id.localeCompare(a.id);
+
+export class InMemoryGroupRepository implements GroupRepository {
+  readonly rows = new Map<string, GroupProps>();
+
+  async findById(_tx: Tx, id: string) {
+    const row = this.rows.get(id);
+    return row && !row.archivedAt ? Group.rehydrate(row) : null;
+  }
+
+  async listForMember(_tx: Tx, userId: string, page: { limit: number; afterId?: string }) {
+    return [...this.rows.values()]
+      .filter((g) => !g.archivedAt && g.members.some((m) => m.userId === userId))
+      .filter((g) => !page.afterId || g.id < page.afterId)
+      .sort(newestFirst)
+      .slice(0, page.limit)
+      .map((g) => Group.rehydrate(g));
+  }
+
+  async create(_tx: Tx, group: Group) {
+    this.rows.set(group.id, group.toProps() as GroupProps);
+  }
+
+  async save(_tx: Tx, group: Group) {
+    const current = this.rows.get(group.id);
+    if (!current || current.version !== group.version) throw new StaleGroupError(group.id);
+    group.markSaved(group.version + 1);
+    this.rows.set(group.id, group.toProps() as GroupProps);
+  }
+}
+
+export class InMemoryGroupInviteRepository implements GroupInviteRepository {
+  readonly rows = new Map<string, GroupInviteProps>();
+
+  private all() {
+    return [...this.rows.values()].sort(newestFirst);
+  }
+
+  async findById(_tx: Tx, id: string) {
+    const row = this.rows.get(id);
+    return row ? GroupInvite.rehydrate(row) : null;
+  }
+
+  async findPending(_tx: Tx, groupId: string, inviteeId: string) {
+    const row = this.all().find(
+      (r) => r.groupId === groupId && r.inviteeId === inviteeId && r.status === 'pending',
+    );
+    return row ? GroupInvite.rehydrate(row) : null;
+  }
+
+  async listPendingForGroup(_tx: Tx, groupId: string) {
+    return this.all()
+      .filter((r) => r.groupId === groupId && r.status === 'pending')
+      .map((r) => GroupInvite.rehydrate(r));
+  }
+
+  async listPendingForInvitee(_tx: Tx, inviteeId: string) {
+    return this.all()
+      .filter((r) => r.inviteeId === inviteeId && r.status === 'pending')
+      .map((r) => GroupInvite.rehydrate(r));
+  }
+
+  async create(tx: Tx, invite: GroupInvite) {
+    if (await this.findPending(tx, invite.groupId, invite.inviteeId)) {
+      throw new InviteAlreadyPendingError(invite.id);
+    }
+    this.rows.set(invite.id, { ...invite.toProps() });
+  }
+
+  async save(_tx: Tx, invite: GroupInvite) {
+    this.rows.set(invite.id, { ...invite.toProps() });
+  }
+}
+
+export class InMemoryJoinLinkRepository implements JoinLinkRepository {
+  readonly rows = new Map<string, JoinLinkProps>();
+
+  async findById(_tx: Tx, id: string) {
+    const row = this.rows.get(id);
+    return row ? JoinLink.rehydrate(row) : null;
+  }
+
+  async findBySecretHash(_tx: Tx, hash: string) {
+    const row = [...this.rows.values()].find((r) => r.tokenHash === hash || r.codeHash === hash);
+    return row ? JoinLink.rehydrate(row) : null;
+  }
+
+  async listForGroup(_tx: Tx, groupId: string) {
+    return [...this.rows.values()]
+      .filter((r) => r.groupId === groupId)
+      .sort(newestFirst)
+      .map((r) => JoinLink.rehydrate(r));
+  }
+
+  async create(_tx: Tx, link: JoinLink) {
+    this.rows.set(link.id, { ...link.toProps() });
+  }
+
+  async save(_tx: Tx, link: JoinLink) {
+    this.rows.set(link.id, { ...link.toProps() });
+  }
+}
+
+/** A clock tests can move forward. */
+export function mutableClock(iso = '2026-11-28T20:00:00Z') {
+  let now = new Date(iso);
+  return {
+    now: () => now,
+    advance(ms: number) {
+      now = new Date(now.getTime() + ms);
+    },
+  };
 }
 
 export const fixedClock = (iso = '2026-11-28T20:00:00Z'): Clock => ({ now: () => new Date(iso) });

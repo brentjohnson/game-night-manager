@@ -1,0 +1,2 @@
+description: Pass as `cursor` to fetch the next page. Null on the last page.
+type: [string, 'null']

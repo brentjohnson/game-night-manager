@@ -1,0 +1,8 @@
+type: object
+description: Pending invites, newest first.
+required: [items]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./MyGroupInvite.yaml

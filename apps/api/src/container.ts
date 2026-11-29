@@ -1,14 +1,15 @@
 import { sql } from 'drizzle-orm';
 import type { AppDeps } from './http/app.js';
 import type { Config } from './config.js';
-import { GetCurrentUser } from './application/users/get-current-user.js';
-import { ResolveActor } from './application/users/resolve-actor.js';
-import { UpdateCurrentUser } from './application/users/update-current-user.js';
 import { createTokenVerifier } from './infrastructure/auth/token-verifier.js';
 import { createDatabase } from './infrastructure/db/client.js';
 import { DrizzleUnitOfWork } from './infrastructure/db/unit-of-work.js';
+import { DrizzleGroupInviteRepository } from './infrastructure/repositories/drizzle-group-invite-repository.js';
+import { DrizzleGroupRepository } from './infrastructure/repositories/drizzle-group-repository.js';
+import { DrizzleJoinLinkRepository } from './infrastructure/repositories/drizzle-join-link-repository.js';
 import { DrizzleUserRepository } from './infrastructure/repositories/drizzle-user-repository.js';
-import { systemClock, uuidV7Generator } from './infrastructure/system.js';
+import { cryptoSecretTokens, systemClock, uuidV7Generator } from './infrastructure/system.js';
+import { createUseCases } from './use-cases.js';
 
 /**
  * Composition root: the one place that picks concrete adapters and wires them into
@@ -16,10 +17,7 @@ import { systemClock, uuidV7Generator } from './infrastructure/system.js';
  */
 export function createContainer(config: Config) {
   const { db, pool } = createDatabase(config.DATABASE_URL);
-  const uow = new DrizzleUnitOfWork(db);
-  const clock = systemClock;
   const ids = uuidV7Generator;
-  const users = new DrizzleUserRepository(ids);
 
   const deps: AppDeps = {
     logLevel: config.LOG_LEVEL,
@@ -29,11 +27,16 @@ export function createContainer(config: Config) {
       claimNamespace: config.AUTH_CLAIM_NAMESPACE,
       testSecret: config.AUTH_TEST_SECRET,
     }),
-    useCases: {
-      resolveActor: new ResolveActor({ uow, users, clock, ids }),
-      getCurrentUser: new GetCurrentUser({ uow, users }),
-      updateCurrentUser: new UpdateCurrentUser({ uow, users, clock }),
-    },
+    useCases: createUseCases({
+      uow: new DrizzleUnitOfWork(db),
+      users: new DrizzleUserRepository(ids),
+      groups: new DrizzleGroupRepository(),
+      invites: new DrizzleGroupInviteRepository(),
+      joinLinks: new DrizzleJoinLinkRepository(),
+      tokens: cryptoSecretTokens,
+      clock: systemClock,
+      ids,
+    }),
     isReady: async () => {
       await db.execute(sql`select 1`);
       return true;

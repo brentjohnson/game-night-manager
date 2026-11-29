@@ -1,0 +1,46 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: listJoinLinks
+  tags: [Join links]
+  summary: List a group's join links
+  description: Owner and admins.
+  responses:
+    '200':
+      description: The links (without their secrets).
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/JoinLinkList.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+post:
+  operationId: createJoinLink
+  tags: [Join links]
+  summary: Create a join link and short code
+  description: Owner and admins. The response is the only time the token and code are shown.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateJoinLinkRequest.yaml
+  responses:
+    '201':
+      description: The new link, with its secrets.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/CreatedJoinLink.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

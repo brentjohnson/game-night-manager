@@ -1,0 +1,13 @@
+type: object
+description: A pending invite addressed to the current user.
+required: [id, group, invitedBy, createdAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  group:
+    $ref: ./GroupSummary.yaml
+  invitedBy:
+    $ref: ./PublicUser.yaml
+  createdAt:
+    type: string
+    format: date-time

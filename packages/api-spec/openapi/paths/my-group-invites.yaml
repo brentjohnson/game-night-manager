@@ -1,0 +1,13 @@
+get:
+  operationId: listMyGroupInvites
+  tags: [Me]
+  summary: List group invites waiting for your answer
+  responses:
+    '200':
+      description: Pending invites.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/MyGroupInviteList.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml

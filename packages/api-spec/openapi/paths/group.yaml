@@ -1,0 +1,74 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: getGroup
+  tags: [Groups]
+  summary: Get a group
+  responses:
+    '200':
+      description: The group.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+patch:
+  operationId: updateGroup
+  tags: [Groups]
+  summary: Edit a group's details
+  description: Owner and admins. JSON Merge Patch semantics; supports `If-Match`.
+  parameters:
+    - $ref: ../components/parameters/IfMatch.yaml
+  requestBody:
+    required: true
+    content:
+      application/merge-patch+json:
+        schema:
+          $ref: ../components/schemas/UpdateGroupRequest.yaml
+      application/json:
+        schema:
+          $ref: ../components/schemas/UpdateGroupRequest.yaml
+  responses:
+    '200':
+      description: The updated group.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
+    '412':
+      $ref: ../components/responses/PreconditionFailed.yaml
+delete:
+  operationId: deleteGroup
+  tags: [Groups]
+  summary: Delete a group
+  description: Owner only. The group is archived and disappears for every member.
+  responses:
+    '204':
+      description: Deleted.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

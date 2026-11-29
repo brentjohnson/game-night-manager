@@ -1,0 +1,17 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+get:
+  operationId: listGroupMembers
+  tags: [Groups]
+  summary: List a group's members and their roles
+  responses:
+    '200':
+      description: The members.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GroupMemberList.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

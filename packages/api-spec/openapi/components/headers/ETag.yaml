@@ -1,0 +1,4 @@
+description: Version tag of the resource. Send it back in `If-Match` to update safely.
+schema:
+  type: string
+  examples: ['"3"']

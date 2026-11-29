@@ -30,7 +30,15 @@ export function Landing() {
           </div>
         </div>
       </div>
-      <button className="btn big" onClick={() => loginWithRedirect()}>
+      <button
+        className="btn big"
+        onClick={() =>
+          // Come back to the page they opened (e.g. a shared /join link) after signing in.
+          loginWithRedirect({
+            appState: { returnTo: window.location.pathname + window.location.search },
+          })
+        }
+      >
         Sign in or create an account
       </button>
       <p className="small muted">

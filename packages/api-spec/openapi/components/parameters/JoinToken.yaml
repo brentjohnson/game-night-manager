@@ -1,0 +1,9 @@
+name: token
+in: path
+required: true
+description: The secret token from a join link, or its short code (case-insensitive, dash optional).
+schema:
+  type: string
+  minLength: 8
+  maxLength: 64
+  pattern: '^[A-Za-z0-9_-]+$'

@@ -157,7 +157,7 @@ Priority key: **P0** = MVP, **P1** = soon after MVP, **P2** = nice to have later
 There are two ways in, and both are P0:
 
 1. **Direct invite.** An owner or admin searches registered users by **exact username or exact email** (no browsing or fuzzy search of other people's emails, for privacy). The invitee sees a **pending group invite** on their dashboard and can **accept** or **decline**.
-2. **Join link / code.** An owner or admin generates a shareable link (`/join/{token}`) and a short code. Options: expiry date, maximum uses. Links can be **revoked** or **regenerated**. Anyone signed in who opens a valid link joins as a member, after a confirmation screen showing the group name.
+2. **Join link / code.** An owner or admin generates a shareable link (`/join/{token}`) and a short code (`XXXX-XXXX`, case-insensitive). Options: expiry date, maximum uses. Links can be **revoked** or **regenerated**. Anyone signed in who opens a valid link joins as a member, after a confirmation screen showing the group name. Because links are stored hashed (BR-8), the link and code are shown only when created; to share again, make a new one.
 
 ### 4.5 Events — Scheduling (P0)
 

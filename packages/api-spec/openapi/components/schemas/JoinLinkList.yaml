@@ -1,0 +1,8 @@
+type: object
+description: All of the group's join links, newest first.
+required: [items]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./JoinLink.yaml

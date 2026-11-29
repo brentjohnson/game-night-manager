@@ -1,0 +1,21 @@
+type: object
+description: A play group, as seen by one of its members.
+required: [id, name, description, myRole, memberCount, createdAt, updatedAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  name:
+    $ref: ./GroupName.yaml
+  description:
+    $ref: ./GroupDescription.yaml
+  myRole:
+    $ref: ./GroupRole.yaml
+  memberCount:
+    type: integer
+    minimum: 1
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time

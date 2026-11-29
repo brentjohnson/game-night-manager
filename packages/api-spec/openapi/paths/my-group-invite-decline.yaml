@@ -1,0 +1,15 @@
+parameters:
+  - $ref: ../components/parameters/InviteId.yaml
+post:
+  operationId: declineGroupInvite
+  tags: [Me]
+  summary: Decline a group invite
+  responses:
+    '204':
+      description: Declined.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

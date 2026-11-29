@@ -4,6 +4,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PreconditionFailedError,
   UnauthorizedError,
 } from '../application/errors.js';
 import { DomainRuleError, DomainValidationError } from '../domain/shared/errors.js';
@@ -17,6 +18,7 @@ const TITLES: Record<number, string> = {
   403: 'Forbidden',
   404: 'Not Found',
   409: 'Conflict',
+  412: 'Precondition Failed',
   415: 'Unsupported Media Type',
   429: 'Too Many Requests',
   500: 'Internal Server Error',
@@ -43,6 +45,7 @@ function appErrorStatus(err: AppError): number {
   if (err instanceof ForbiddenError) return 403;
   if (err instanceof NotFoundError) return 404;
   if (err instanceof ConflictError) return 409;
+  if (err instanceof PreconditionFailedError) return 412;
   return 400;
 }
 

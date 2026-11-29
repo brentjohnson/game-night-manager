@@ -1,0 +1,5 @@
+description: The `If-Match` header does not match the current `ETag`; reload and try again.
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

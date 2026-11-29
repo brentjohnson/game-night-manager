@@ -1,0 +1,17 @@
+type: object
+description: A direct invite, as seen by the group's owner and admins.
+required: [id, groupId, invitee, invitedBy, status, createdAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  invitee:
+    $ref: ./PublicUser.yaml
+  invitedBy:
+    $ref: ./PublicUser.yaml
+  status:
+    $ref: ./InviteStatus.yaml
+  createdAt:
+    type: string
+    format: date-time

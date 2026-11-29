@@ -1,0 +1,6 @@
+description: |
+  Free text, or null for none. (A nullable type rather than `oneOf` with `null`: request
+  validation coerces null to "" for string schemas, which would match both branches.)
+type: [string, 'null']
+maxLength: 500
+examples: [Every other Friday, rotating houses.]

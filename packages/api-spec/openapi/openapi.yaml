@@ -18,10 +18,46 @@ security:
   - bearerAuth: []
 tags:
   - name: Me
-    description: The signed-in user's own account and profile.
+    description: The signed-in user's own account, profile and invites.
+  - name: Users
+    description: Finding other users.
+  - name: Groups
+    description: Play groups, their members and roles.
+  - name: Group invites
+    description: Direct invites sent by a group's owner or admins.
+  - name: Join links
+    description: Shareable links and short codes for joining a group.
 paths:
   /me:
     $ref: paths/me.yaml
+  /me/group-invites:
+    $ref: paths/my-group-invites.yaml
+  /me/group-invites/{inviteId}/accept:
+    $ref: paths/my-group-invite-accept.yaml
+  /me/group-invites/{inviteId}/decline:
+    $ref: paths/my-group-invite-decline.yaml
+  /users/lookup:
+    $ref: paths/users-lookup.yaml
+  /groups:
+    $ref: paths/groups.yaml
+  /groups/{groupId}:
+    $ref: paths/group.yaml
+  /groups/{groupId}/transfer-ownership:
+    $ref: paths/group-transfer-ownership.yaml
+  /groups/{groupId}/members:
+    $ref: paths/group-members.yaml
+  /groups/{groupId}/members/{userId}:
+    $ref: paths/group-member.yaml
+  /groups/{groupId}/invites:
+    $ref: paths/group-invites.yaml
+  /groups/{groupId}/invites/{inviteId}:
+    $ref: paths/group-invite.yaml
+  /groups/{groupId}/join-links:
+    $ref: paths/group-join-links.yaml
+  /groups/{groupId}/join-links/{linkId}:
+    $ref: paths/group-join-link.yaml
+  /join/{token}:
+    $ref: paths/join.yaml
 components:
   securitySchemes:
     bearerAuth:

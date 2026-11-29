@@ -1,0 +1,30 @@
+type: object
+description: |
+  A shareable join link. Its secret token and short code are stored hashed, so they appear
+  only in the response that creates the link.
+required: [id, groupId, status, expiresAt, maxUses, useCount, createdBy, createdAt, revokedAt]
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  status:
+    type: string
+    enum: [active, expired, exhausted, revoked]
+  expiresAt:
+    type: [string, 'null']
+    format: date-time
+  maxUses:
+    type: [integer, 'null']
+    minimum: 1
+  useCount:
+    type: integer
+    minimum: 0
+  createdBy:
+    $ref: ./PublicUser.yaml
+  createdAt:
+    type: string
+    format: date-time
+  revokedAt:
+    type: [string, 'null']
+    format: date-time

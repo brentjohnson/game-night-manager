@@ -5,10 +5,12 @@ import scalar from '@scalar/fastify-api-reference';
 import Fastify, { type FastifyInstance } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { VerifyAccessToken } from '../application/auth.js';
-import type { GetCurrentUser } from '../application/users/get-current-user.js';
-import type { ResolveActor } from '../application/users/resolve-actor.js';
-import type { UpdateCurrentUser } from '../application/users/update-current-user.js';
+import type { UseCases } from '../use-cases.js';
+import { groupHandlers } from './handlers/groups.js';
+import { inviteHandlers } from './handlers/invites.js';
+import { joinLinkHandlers } from './handlers/join-links.js';
 import { meHandlers } from './handlers/me.js';
+import { userHandlers } from './handlers/users.js';
 import type { ServiceHandlers } from './openapi-types.js';
 import { errorHandler, problem } from './problem.js';
 import { securityHandlers } from './security.js';
@@ -19,11 +21,7 @@ export const specPath = fileURLToPath(import.meta.resolve('@gnm/api-spec/openapi
 export interface AppDeps {
   logLevel: string;
   verifyToken: VerifyAccessToken;
-  useCases: {
-    resolveActor: ResolveActor;
-    getCurrentUser: GetCurrentUser;
-    updateCurrentUser: UpdateCurrentUser;
-  };
+  useCases: UseCases;
   /** Readiness probe: resolves true when dependencies (the database) are reachable. */
   isReady: () => Promise<boolean>;
 }
@@ -74,6 +72,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const serviceHandlers = {
     ...meHandlers(deps.useCases),
+    ...userHandlers(deps.useCases),
+    ...groupHandlers(deps.useCases),
+    ...inviteHandlers(deps.useCases),
+    ...joinLinkHandlers(deps.useCases),
   } satisfies ServiceHandlers;
 
   await app.register(openapiGlue, {

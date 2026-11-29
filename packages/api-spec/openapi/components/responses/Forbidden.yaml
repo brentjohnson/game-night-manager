@@ -1,0 +1,5 @@
+description: You are a member, but your role does not allow this.
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

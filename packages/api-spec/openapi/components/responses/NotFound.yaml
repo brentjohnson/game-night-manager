@@ -1,0 +1,7 @@
+description: |
+  The resource does not exist, or belongs to a group you are not a member of
+  (the API does not reveal which).
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

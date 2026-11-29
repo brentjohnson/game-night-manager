@@ -1,0 +1,44 @@
+get:
+  operationId: listMyGroups
+  tags: [Groups]
+  summary: List the groups you belong to
+  description: Newest first. Paginated with `limit` and `cursor`.
+  parameters:
+    - $ref: ../components/parameters/Limit.yaml
+    - $ref: ../components/parameters/Cursor.yaml
+  responses:
+    '200':
+      description: A page of groups.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GroupPage.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+post:
+  operationId: createGroup
+  tags: [Groups]
+  summary: Create a group
+  description: You become its owner.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateGroupRequest.yaml
+  responses:
+    '201':
+      description: The new group.
+      headers:
+        ETag:
+          $ref: ../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml

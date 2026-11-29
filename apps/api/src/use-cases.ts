@@ -1,0 +1,81 @@
+import { ChangeMemberRole } from './application/groups/change-member-role.js';
+import { CreateGroup } from './application/groups/create-group.js';
+import { DeleteGroup } from './application/groups/delete-group.js';
+import { GetGroup } from './application/groups/get-group.js';
+import { ListMembers } from './application/groups/list-members.js';
+import { ListMyGroups } from './application/groups/list-my-groups.js';
+import { RemoveMember } from './application/groups/remove-member.js';
+import { TransferOwnership } from './application/groups/transfer-ownership.js';
+import { UpdateGroup } from './application/groups/update-group.js';
+import { CreateInvite } from './application/invites/create-invite.js';
+import { ListGroupInvites } from './application/invites/list-group-invites.js';
+import { ListMyInvites } from './application/invites/list-my-invites.js';
+import { AcceptInvite, DeclineInvite } from './application/invites/respond-to-invite.js';
+import { RevokeInvite } from './application/invites/revoke-invite.js';
+import { CreateJoinLink } from './application/join-links/create-join-link.js';
+import { JoinGroup } from './application/join-links/join-group.js';
+import { ListJoinLinks } from './application/join-links/list-join-links.js';
+import { PreviewJoinLink } from './application/join-links/preview-join-link.js';
+import { RevokeJoinLink } from './application/join-links/revoke-join-link.js';
+import type { Clock } from './application/ports/clock.js';
+import type { GroupInviteRepository } from './application/ports/group-invite-repository.js';
+import type { GroupRepository } from './application/ports/group-repository.js';
+import type { IdGenerator } from './application/ports/id-generator.js';
+import type { JoinLinkRepository } from './application/ports/join-link-repository.js';
+import type { SecretTokens } from './application/ports/secret-tokens.js';
+import type { UnitOfWork } from './application/ports/unit-of-work.js';
+import type { UserRepository } from './application/ports/user-repository.js';
+import { GetCurrentUser } from './application/users/get-current-user.js';
+import { LookupUser } from './application/users/lookup-user.js';
+import { ResolveActor } from './application/users/resolve-actor.js';
+import { UpdateCurrentUser } from './application/users/update-current-user.js';
+
+/** The driven adapters every use case is built from. */
+export interface Adapters {
+  uow: UnitOfWork;
+  users: UserRepository;
+  groups: GroupRepository;
+  invites: GroupInviteRepository;
+  joinLinks: JoinLinkRepository;
+  tokens: SecretTokens;
+  clock: Clock;
+  ids: IdGenerator;
+}
+
+/**
+ * Wire use cases from adapters. Shared by the composition root (real adapters) and the
+ * HTTP tests (in-memory adapters), so both run exactly the same wiring.
+ */
+export function createUseCases(a: Adapters) {
+  return {
+    resolveActor: new ResolveActor(a),
+    getCurrentUser: new GetCurrentUser(a),
+    updateCurrentUser: new UpdateCurrentUser(a),
+    lookupUser: new LookupUser(a),
+
+    createGroup: new CreateGroup(a),
+    listMyGroups: new ListMyGroups(a),
+    getGroup: new GetGroup(a),
+    updateGroup: new UpdateGroup(a),
+    deleteGroup: new DeleteGroup(a),
+    transferOwnership: new TransferOwnership(a),
+    listMembers: new ListMembers(a),
+    changeMemberRole: new ChangeMemberRole(a),
+    removeMember: new RemoveMember(a),
+
+    createInvite: new CreateInvite(a),
+    listGroupInvites: new ListGroupInvites(a),
+    revokeInvite: new RevokeInvite(a),
+    listMyInvites: new ListMyInvites(a),
+    acceptInvite: new AcceptInvite(a),
+    declineInvite: new DeclineInvite(a),
+
+    createJoinLink: new CreateJoinLink(a),
+    listJoinLinks: new ListJoinLinks(a),
+    revokeJoinLink: new RevokeJoinLink(a),
+    previewJoinLink: new PreviewJoinLink(a),
+    joinGroup: new JoinGroup(a),
+  };
+}
+
+export type UseCases = ReturnType<typeof createUseCases>;

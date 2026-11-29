@@ -1,0 +1,19 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+  - $ref: ../components/parameters/InviteId.yaml
+delete:
+  operationId: revokeGroupInvite
+  tags: [Group invites]
+  summary: Revoke a pending invite
+  description: Owner and admins.
+  responses:
+    '204':
+      description: Revoked.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

@@ -1,0 +1,33 @@
+get:
+  operationId: lookupUser
+  tags: [Users]
+  summary: Find a user by exact username or exact email
+  description: |
+    For inviting people. Pass exactly one of `username` or `email`. Matching is exact
+    (case-insensitive); there is no partial search. The response never includes an email.
+  parameters:
+    - name: username
+      in: query
+      required: false
+      schema:
+        $ref: ../components/schemas/Username.yaml
+    - name: email
+      in: query
+      required: false
+      schema:
+        type: string
+        format: email
+        maxLength: 254
+  responses:
+    '200':
+      description: The matching user.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PublicUser.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

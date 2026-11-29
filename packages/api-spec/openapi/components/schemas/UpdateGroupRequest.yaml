@@ -1,0 +1,9 @@
+type: object
+description: Fields to change. Omit a field to leave it unchanged.
+additionalProperties: false
+minProperties: 1
+properties:
+  name:
+    $ref: ./GroupName.yaml
+  description:
+    $ref: ./GroupDescription.yaml

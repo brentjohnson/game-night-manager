@@ -1,0 +1,8 @@
+name: If-Match
+in: header
+required: false
+description: |
+  An `ETag` from an earlier response. The update is rejected with `412` if the resource
+  has changed since.
+schema:
+  type: string

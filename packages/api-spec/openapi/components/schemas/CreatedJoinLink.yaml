@@ -1,0 +1,15 @@
+description: A new join link, including its secrets. Show them now; they cannot be read again.
+allOf:
+  - $ref: ./JoinLink.yaml
+  - type: object
+    required: [token, code]
+    properties:
+      token:
+        type: string
+        description: Secret for the URL `/join/{token}`.
+        examples: [kq3VtXo0m9Rr2b7Yc1sPzLwE4nHaJf6uGdT8iBvMxyQ]
+      code:
+        type: string
+        description: Short code to type in instead of opening the link.
+        pattern: '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$'
+        examples: [TQ7M-4KXA]

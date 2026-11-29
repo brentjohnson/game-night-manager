@@ -1,0 +1,7 @@
+type: object
+required: [group, alreadyMember]
+properties:
+  group:
+    $ref: ./GroupSummary.yaml
+  alreadyMember:
+    type: boolean

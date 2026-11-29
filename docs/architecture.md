@@ -160,7 +160,7 @@ flowchart LR
 | Field naming | `camelCase` JSON. |
 | IDs | UUIDv7 strings (time-sortable). Never expose DB sequence numbers. |
 | Timestamps | RFC 3339 in UTC (`2026-12-05T01:00:00Z`). Events also carry an IANA `timeZone`. |
-| Pagination | Cursor-based: `?limit=25&cursor=…` → `{ "items": [...], "nextCursor": "…" \| null }`. |
+| Pagination | Cursor-based: `?limit=25&cursor=…` → `{ "items": [...], "nextCursor": "…" \| null }`. Small bounded sub-collections of one resource (a group's members, invites, join links) return `{ "items": [...] }` without a cursor. |
 | Errors | **RFC 9457** `application/problem+json` with extra `code` (machine-readable, e.g. `GROUP_NOT_FOUND`, `VOTING_CLOSED`) and `errors[]` for validation details. |
 | Partial updates | `PATCH` with JSON Merge Patch semantics (`application/merge-patch+json`). |
 | Concurrency | `ETag` + `If-Match` on event and group updates. Mismatch returns `412`. (Good practice and good learning; low cost.) |
@@ -308,10 +308,14 @@ flowchart TB
 |---|---|---|
 | **User** | User, identities, profile, BGG link, preferences | Unique username. At least one identity. |
 | **UserLists** | Top 10 entries, Want to Play entries, collection entries | Top 10 ≤ 10 with contiguous ranks. No duplicate games per list. |
-| **Group** | Group, memberships, invites, join links | Exactly one owner. Role rules. Join link validity. |
+| **Group** | Group, memberships | Exactly one owner. Ownership moves only by transfer. Optimistic `version` (the ETag) serializes concurrent changes. |
+| **GroupInvite** | One direct invite | Only pending invites change. One pending invite per user and group. |
+| **JoinLink** | One join link | Hashed secrets. Expired, revoked or used-up links are rejected (BR-8). `use_count` is incremented under a row lock. |
 | **Event** | Event, invitees, date options, availability, RSVPs, game selection (candidates, ballots, selected games) | State machine transitions (feature doc §4.5.2, §4.6.4). Invitees ⊆ group members (checked in the use case through the Group repo). One ballot per voter. Ballot shape matches vote method. |
 | **Play** | Play, participants | At least one participant. Co-op plays have a group result. Scores numeric. |
 | **Game** | Catalog entry (BGG or custom) | Read-mostly reference data. |
+
+Invites and join links started inside Group but were split out: their invariants don't involve memberships, and keeping them separate means a group command doesn't load the group's whole invite history. Use cases check group roles before touching them.
 
 Event is the largest aggregate. At this scale, loading the whole event with its children per command is fine and keeps invariants simple. Revisit if events ever grow large.
 
@@ -447,12 +451,12 @@ erDiagram
 
 | Table | Key columns |
 |---|---|
-| `users` | `id` uuid PK, `username` citext unique null (null until onboarding), `display_name`, `email` citext null, `email_verified`, `avatar_url`, `time_zone`, `bgg_username` null, `bgg_import_prefs` jsonb, `created_at`, `deleted_at` |
+| `users` | `id` uuid PK, `username` citext unique null (null until onboarding), `display_name`, `email` citext null, `email_verified`, `avatar_url`, `time_zone`, `bgg_username` null, `bgg_import_prefs` jsonb, `created_at`, `deleted_at`. Index on `email` (exact-match invite lookup). |
 | `user_identities` | `id`, `user_id` FK, `provider_sub` unique (e.g. `google-oauth2\|123`), `created_at` |
-| `groups` | `id`, `name`, `description`, `owner_id` FK, `created_at`, `archived_at` |
-| `group_members` | PK(`group_id`,`user_id`), `role` enum(`owner`,`admin`,`member`), `joined_at` |
-| `group_invites` | `id`, `group_id`, `invitee_id`, `invited_by`, `status` enum(`pending`,`accepted`,`declined`,`revoked`), timestamps. Partial unique index on (`group_id`,`invitee_id`) where pending. |
-| `group_join_links` | `id`, `group_id`, `token_hash` (SHA-256) unique, `short_code` unique, `created_by`, `expires_at`, `max_uses`, `use_count`, `revoked_at` |
+| `groups` | `id`, `name`, `description`, `created_at`, `updated_at`, `archived_at`, `version` int (ETag). The owner is the `owner` row in `group_members` (no `owner_id` copy to keep in sync). |
+| `group_members` | PK(`group_id`,`user_id`), `role` enum(`owner`,`admin`,`member`), `joined_at`. Partial unique index on (`group_id`) where role = owner (BR-7). |
+| `group_invites` | `id`, `group_id`, `invitee_id`, `invited_by_id`, `status` enum(`pending`,`accepted`,`declined`,`revoked`), `created_at`, `responded_at`. Partial unique index on (`group_id`,`invitee_id`) where pending. |
+| `group_join_links` | `id`, `group_id`, `token_hash` (SHA-256) unique, `code_hash` (SHA-256 of the normalized short code) unique, `created_by_id`, `created_at`, `expires_at`, `max_uses`, `use_count`, `revoked_at`. Both secrets are hashed (BR-8), so the link and code are shown only when created. |
 | `games` | `id`, `bgg_id` int unique null, `name`, `year`, `min_players`, `max_players`, `min_playtime`, `max_playtime`, `weight` numeric, `thumbnail_url`, `image_url`, `is_custom`, `created_by` null, `metadata_refreshed_at` |
 | `collection_entries` | PK(`user_id`,`game_id`), `source` enum(`bgg`,`manual`), `bgg_status` jsonb, `added_at` |
 | `list_entries` | PK(`user_id`,`list_type`,`game_id`), `list_type` enum(`top10`,`want_to_play`), `rank` smallint null. Unique(`user_id`,`list_type`,`rank`) where rank is not null. |

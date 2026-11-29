@@ -4,6 +4,14 @@ import type { components, paths } from '@gnm/api-spec';
 export type { components, operations, paths } from '@gnm/api-spec';
 export type Schemas = components['schemas'];
 export type User = Schemas['User'];
+export type PublicUser = Schemas['PublicUser'];
+export type Group = Schemas['Group'];
+export type GroupRole = Schemas['GroupRole'];
+export type GroupMember = Schemas['GroupMember'];
+export type GroupInvite = Schemas['GroupInvite'];
+export type MyGroupInvite = Schemas['MyGroupInvite'];
+export type JoinLink = Schemas['JoinLink'];
+export type CreatedJoinLink = Schemas['CreatedJoinLink'];
 export type Problem = Schemas['Problem'];
 export type ApiClient = Client<paths>;
 

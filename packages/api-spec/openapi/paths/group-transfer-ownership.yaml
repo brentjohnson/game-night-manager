@@ -1,0 +1,30 @@
+parameters:
+  - $ref: ../components/parameters/GroupId.yaml
+post:
+  operationId: transferGroupOwnership
+  tags: [Groups]
+  summary: Hand ownership to another member
+  description: Owner only. The previous owner stays on as an admin.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/TransferOwnershipRequest.yaml
+  responses:
+    '200':
+      description: The group, from the caller's (now admin) point of view.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Group.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml

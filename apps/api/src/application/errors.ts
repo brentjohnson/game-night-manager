@@ -23,3 +23,13 @@ export class ForbiddenError extends AppError {}
 export class NotFoundError extends AppError {}
 
 export class ConflictError extends AppError {}
+
+/** The request is well-formed per the spec but its values are unusable (a bad cursor...). */
+export class BadRequestError extends AppError {}
+
+/** An `If-Match` precondition did not hold. */
+export class PreconditionFailedError extends AppError {
+  constructor(message = 'This resource has changed since you loaded it. Reload and try again.') {
+    super('PRECONDITION_FAILED', message);
+  }
+}

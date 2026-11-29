@@ -1,0 +1,12 @@
+type: object
+additionalProperties: false
+properties:
+  expiresAt:
+    description: When the link stops working. Null or omitted means it never expires.
+    type: [string, 'null']
+    format: date-time
+  maxUses:
+    description: How many people may join with it. Null or omitted means unlimited.
+    type: [integer, 'null']
+    minimum: 1
+    maximum: 1000

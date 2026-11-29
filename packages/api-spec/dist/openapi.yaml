@@ -18,7 +18,15 @@ security:
   - bearerAuth: []
 tags:
   - name: Me
-    description: The signed-in user's own account and profile.
+    description: The signed-in user's own account, profile and invites.
+  - name: Users
+    description: Finding other users.
+  - name: Groups
+    description: Play groups, their members and roles.
+  - name: Group invites
+    description: Direct invites sent by a group's owner or admins.
+  - name: Join links
+    description: Shareable links and short codes for joining a group.
 paths:
   /me:
     get:
@@ -66,6 +74,505 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /me/group-invites:
+    get:
+      operationId: listMyGroupInvites
+      tags:
+        - Me
+      summary: List group invites waiting for your answer
+      responses:
+        '200':
+          description: Pending invites.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyGroupInviteList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/group-invites/{inviteId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InviteId'
+    post:
+      operationId: acceptGroupInvite
+      tags:
+        - Me
+      summary: Accept a group invite
+      responses:
+        '200':
+          description: You are now a member of this group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /me/group-invites/{inviteId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/InviteId'
+    post:
+      operationId: declineGroupInvite
+      tags:
+        - Me
+      summary: Decline a group invite
+      responses:
+        '204':
+          description: Declined.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /users/lookup:
+    get:
+      operationId: lookupUser
+      tags:
+        - Users
+      summary: Find a user by exact username or exact email
+      description: |
+        For inviting people. Pass exactly one of `username` or `email`. Matching is exact
+        (case-insensitive); there is no partial search. The response never includes an email.
+      parameters:
+        - name: username
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Username'
+        - name: email
+          in: query
+          required: false
+          schema:
+            type: string
+            format: email
+            maxLength: 254
+      responses:
+        '200':
+          description: The matching user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /groups:
+    get:
+      operationId: listMyGroups
+      tags:
+        - Groups
+      summary: List the groups you belong to
+      description: Newest first. Paginated with `limit` and `cursor`.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of groups.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createGroup
+      tags:
+        - Groups
+      summary: Create a group
+      description: You become its owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupRequest'
+      responses:
+        '201':
+          description: The new group.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{groupId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: getGroup
+      tags:
+        - Groups
+      summary: Get a group
+      responses:
+        '200':
+          description: The group.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateGroup
+      tags:
+        - Groups
+      summary: Edit a group's details
+      description: Owner and admins. JSON Merge Patch semantics; supports `If-Match`.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupRequest'
+      responses:
+        '200':
+          description: The updated group.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    delete:
+      operationId: deleteGroup
+      tags:
+        - Groups
+      summary: Delete a group
+      description: Owner only. The group is archived and disappears for every member.
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/transfer-ownership:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      operationId: transferGroupOwnership
+      tags:
+        - Groups
+      summary: Hand ownership to another member
+      description: Owner only. The previous owner stays on as an admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+      responses:
+        '200':
+          description: The group, from the caller's (now admin) point of view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/members:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: listGroupMembers
+      tags:
+        - Groups
+      summary: List a group's members and their roles
+      responses:
+        '200':
+          description: The members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupMemberList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /groups/{groupId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      operationId: updateGroupMember
+      tags:
+        - Groups
+      summary: Promote a member to admin, or demote an admin
+      description: Owner only.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupMemberRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGroupMemberRequest'
+      responses:
+        '200':
+          description: The updated membership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: removeGroupMember
+      tags:
+        - Groups
+      summary: Remove a member, or leave the group
+      description: |
+        With your own user ID, you leave the group (the owner must transfer ownership first).
+        Otherwise the owner may remove anyone, and admins may remove plain members.
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: listGroupInvites
+      tags:
+        - Group invites
+      summary: List a group's pending invites
+      description: Owner and admins.
+      responses:
+        '200':
+          description: Pending invites.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupInviteList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createGroupInvite
+      tags:
+        - Group invites
+      summary: Invite a user to the group
+      description: Owner and admins. The user sees the invite on their dashboard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupInviteRequest'
+      responses:
+        '201':
+          description: The invite.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupInvite'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/invites/{inviteId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/InviteId'
+    delete:
+      operationId: revokeGroupInvite
+      tags:
+        - Group invites
+      summary: Revoke a pending invite
+      description: Owner and admins.
+      responses:
+        '204':
+          description: Revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /groups/{groupId}/join-links:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      operationId: listJoinLinks
+      tags:
+        - Join links
+      summary: List a group's join links
+      description: Owner and admins.
+      responses:
+        '200':
+          description: The links (without their secrets).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinLinkList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createJoinLink
+      tags:
+        - Join links
+      summary: Create a join link and short code
+      description: Owner and admins. The response is the only time the token and code are shown.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJoinLinkRequest'
+      responses:
+        '201':
+          description: The new link, with its secrets.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedJoinLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /groups/{groupId}/join-links/{linkId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/LinkId'
+    delete:
+      operationId: revokeJoinLink
+      tags:
+        - Join links
+      summary: Revoke a join link
+      description: Owner and admins. Revoking an already revoked link is a no-op.
+      responses:
+        '204':
+          description: Revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /join/{token}:
+    parameters:
+      - $ref: '#/components/parameters/JoinToken'
+    get:
+      operationId: previewJoinLink
+      tags:
+        - Join links
+      summary: See which group a join link or code leads to
+      responses:
+        '200':
+          description: The group behind the link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    post:
+      operationId: joinGroup
+      tags:
+        - Join links
+      summary: Join a group with a link or code
+      description: Joining a group you already belong to succeeds without using up the link.
+      responses:
+        '200':
+          description: The group you joined.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
 components:
@@ -217,6 +724,368 @@ components:
           oneOf:
             - $ref: '#/components/schemas/BggUsername'
             - type: 'null'
+    GroupName:
+      type: string
+      minLength: 1
+      maxLength: 60
+      examples:
+        - Friday Crew
+    GroupDescription:
+      description: |
+        Free text, or null for none. (A nullable type rather than `oneOf` with `null`: request
+        validation coerces null to "" for string schemas, which would match both branches.)
+      type:
+        - string
+        - 'null'
+      maxLength: 500
+      examples:
+        - Every other Friday
+        - rotating houses.
+    GroupSummary:
+      type: object
+      description: What a non-member may see of a group (in an invite or join-link preview).
+      required:
+        - id
+        - name
+        - description
+        - memberCount
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/GroupName'
+        description:
+          $ref: '#/components/schemas/GroupDescription'
+        memberCount:
+          type: integer
+          minimum: 1
+    PublicUser:
+      type: object
+      description: The minimal profile other users may see. Never includes an email address.
+      required:
+        - id
+        - username
+        - displayName
+        - avatarUrl
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        username:
+          oneOf:
+            - $ref: '#/components/schemas/Username'
+            - type: 'null'
+        displayName:
+          type: string
+          examples:
+            - Riley Chen
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+    MyGroupInvite:
+      type: object
+      description: A pending invite addressed to the current user.
+      required:
+        - id
+        - group
+        - invitedBy
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        group:
+          $ref: '#/components/schemas/GroupSummary'
+        invitedBy:
+          $ref: '#/components/schemas/PublicUser'
+        createdAt:
+          type: string
+          format: date-time
+    MyGroupInviteList:
+      type: object
+      description: Pending invites, newest first.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyGroupInvite'
+    GroupRole:
+      type: string
+      enum:
+        - owner
+        - admin
+        - member
+      description: A member's role in a group. Each group has exactly one owner.
+    Group:
+      type: object
+      description: A play group, as seen by one of its members.
+      required:
+        - id
+        - name
+        - description
+        - myRole
+        - memberCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/GroupName'
+        description:
+          $ref: '#/components/schemas/GroupDescription'
+        myRole:
+          $ref: '#/components/schemas/GroupRole'
+        memberCount:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Cursor:
+      description: Pass as `cursor` to fetch the next page. Null on the last page.
+      type:
+        - string
+        - 'null'
+    GroupPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+    CreateGroupRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          $ref: '#/components/schemas/GroupName'
+        description:
+          $ref: '#/components/schemas/GroupDescription'
+    UpdateGroupRequest:
+      type: object
+      description: Fields to change. Omit a field to leave it unchanged.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: '#/components/schemas/GroupName'
+        description:
+          $ref: '#/components/schemas/GroupDescription'
+    TransferOwnershipRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+      properties:
+        userId:
+          description: The member who becomes owner. The current owner becomes an admin.
+          $ref: '#/components/schemas/Id'
+    GroupMember:
+      type: object
+      required:
+        - user
+        - role
+        - joinedAt
+      properties:
+        user:
+          $ref: '#/components/schemas/PublicUser'
+        role:
+          $ref: '#/components/schemas/GroupRole'
+        joinedAt:
+          type: string
+          format: date-time
+    GroupMemberList:
+      type: object
+      description: All members, owner first, then admins, then members, each by display name.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupMember'
+    UpdateGroupMemberRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+      properties:
+        role:
+          description: Ownership moves only through `transfer-ownership`.
+          type: string
+          enum:
+            - admin
+            - member
+    InviteStatus:
+      type: string
+      enum:
+        - pending
+        - accepted
+        - declined
+        - revoked
+    GroupInvite:
+      type: object
+      description: A direct invite, as seen by the group's owner and admins.
+      required:
+        - id
+        - groupId
+        - invitee
+        - invitedBy
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        invitee:
+          $ref: '#/components/schemas/PublicUser'
+        invitedBy:
+          $ref: '#/components/schemas/PublicUser'
+        status:
+          $ref: '#/components/schemas/InviteStatus'
+        createdAt:
+          type: string
+          format: date-time
+    GroupInviteList:
+      type: object
+      description: Pending invites, newest first.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupInvite'
+    CreateGroupInviteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+      properties:
+        userId:
+          description: Find it with `GET /users/lookup`.
+          $ref: '#/components/schemas/Id'
+    JoinLink:
+      type: object
+      description: |
+        A shareable join link. Its secret token and short code are stored hashed, so they appear
+        only in the response that creates the link.
+      required:
+        - id
+        - groupId
+        - status
+        - expiresAt
+        - maxUses
+        - useCount
+        - createdBy
+        - createdAt
+        - revokedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+            - active
+            - expired
+            - exhausted
+            - revoked
+        expiresAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        maxUses:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+        useCount:
+          type: integer
+          minimum: 0
+        createdBy:
+          $ref: '#/components/schemas/PublicUser'
+        createdAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    JoinLinkList:
+      type: object
+      description: All of the group's join links, newest first.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JoinLink'
+    CreateJoinLinkRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expiresAt:
+          description: When the link stops working. Null or omitted means it never expires.
+          type:
+            - string
+            - 'null'
+          format: date-time
+        maxUses:
+          description: How many people may join with it. Null or omitted means unlimited.
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 1000
+    CreatedJoinLink:
+      description: A new join link, including its secrets. Show them now; they cannot be read again.
+      allOf:
+        - $ref: '#/components/schemas/JoinLink'
+        - type: object
+          required:
+            - token
+            - code
+          properties:
+            token:
+              type: string
+              description: Secret for the URL `/join/{token}`.
+              examples:
+                - kq3VtXo0m9Rr2b7Yc1sPzLwE4nHaJf6uGdT8iBvMxyQ
+            code:
+              type: string
+              description: Short code to type in instead of opening the link.
+              pattern: ^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$
+              examples:
+                - TQ7M-4KXA
+    JoinPreview:
+      type: object
+      required:
+        - group
+        - alreadyMember
+      properties:
+        group:
+          $ref: '#/components/schemas/GroupSummary'
+        alreadyMember:
+          type: boolean
   responses:
     Unauthorized:
       description: Missing or invalid access token.
@@ -236,3 +1105,93 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: |
+        The resource does not exist, or belongs to a group you are not a member of
+        (the API does not reveal which).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: You are a member, but your role does not allow this.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionFailed:
+      description: The `If-Match` header does not match the current `ETag`; reload and try again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  parameters:
+    InviteId:
+      name: inviteId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items to return.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from a previous page's `nextCursor`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        An `ETag` from an earlier response. The update is rejected with `412` if the resource
+        has changed since.
+      schema:
+        type: string
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    LinkId:
+      name: linkId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    JoinToken:
+      name: token
+      in: path
+      required: true
+      description: The secret token from a join link, or its short code (case-insensitive, dash optional).
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+        pattern: ^[A-Za-z0-9_-]+$
+  headers:
+    ETag:
+      description: Version tag of the resource. Send it back in `If-Match` to update safely.
+      schema:
+        type: string
+        examples:
+          - '"3"'
