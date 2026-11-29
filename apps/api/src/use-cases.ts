@@ -57,6 +57,7 @@ import {
   LogPlay,
   UpdatePlay,
 } from './application/plays/plays.js';
+import type { BggGateway } from './application/ports/bgg-gateway.js';
 import type { Clock } from './application/ports/clock.js';
 import type { EventRepository } from './application/ports/event-repository.js';
 import type { GameRepository } from './application/ports/game-repository.js';
@@ -85,6 +86,8 @@ export interface Adapters {
   games: GameRepository;
   notifications: NotificationRepository;
   plays: PlayRepository;
+  /** Null when no BGG token is configured: game search is then local only. */
+  bgg: BggGateway | null;
   tokens: SecretTokens;
   clock: Clock;
   ids: IdGenerator;

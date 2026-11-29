@@ -320,6 +320,24 @@ export class InMemoryGameRepository implements GameRepository {
     this.rows.set(game.id, game.toProps());
   }
 
+  async findByBggIds(_tx: Tx, bggIds: readonly number[]) {
+    return [...this.rows.values()]
+      .filter((g) => g.bggId !== null && bggIds.includes(g.bggId))
+      .map((g) => Game.rehydrate(g));
+  }
+
+  async upsertBggGames(_tx: Tx, games: readonly Game[]) {
+    return games.map((game) => {
+      const fresh = game.toProps();
+      const existing = [...this.rows.values()].find((g) => g.bggId === fresh.bggId);
+      const stored = existing
+        ? { ...fresh, id: existing.id, createdAt: existing.createdAt }
+        : fresh;
+      this.rows.set(stored.id, stored);
+      return Game.rehydrate(stored);
+    });
+  }
+
   /** Test helper: a BGG game in the catalog. */
   addBggGame(props: Partial<GameProps> & { id: string; name: string }) {
     this.rows.set(props.id, {

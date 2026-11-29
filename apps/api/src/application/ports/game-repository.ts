@@ -12,4 +12,10 @@ export interface GameRepository {
   /** Case-insensitive name match: exact, then prefix, then substring; then by name. */
   search(tx: Tx, query: { text: string; viewerId: string; limit: number }): Promise<Game[]>;
   create(tx: Tx, game: Game): Promise<void>;
+  findByBggIds(tx: Tx, bggIds: readonly number[]): Promise<Game[]>;
+  /**
+   * Insert BoardGameGeek games, or refresh the details of ones already in the catalog (matched
+   * by `bggId`, keeping their ID). Returns the stored games.
+   */
+  upsertBggGames(tx: Tx, games: readonly Game[], now: Date): Promise<Game[]>;
 }

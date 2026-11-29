@@ -15,7 +15,8 @@ export function useDebounced<T>(value: T, ms = 250): T {
 
 export function useGameSearch(text: string) {
   const api = useApi();
-  const query = useDebounced(text.trim());
+  // A longer pause than usual: a miss goes on to BoardGameGeek, which is slow and rate limited.
+  const query = useDebounced(text.trim(), 400);
   return useQuery({
     queryKey: ['games', 'search', query],
     enabled: query.length >= 2,

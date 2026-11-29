@@ -22,6 +22,15 @@ const schema = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
     /** Requests per user per minute to join links/codes and user lookup (guessable values). */
     RATE_LIMIT_LOOKUPS_PER_MINUTE: z.coerce.number().int().positive().default(10),
+    /** BoardGameGeek registered-app token. Without it, game search is local only. */
+    BGG_API_TOKEN: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional()),
+    /** XML API2 root; point it at `pnpm bgg:fake` in development. */
+    BGG_BASE_URL: z
+      .url()
+      .default('https://boardgamegeek.com/xmlapi2')
+      .transform((url) => url.replace(/\/+$/, '')),
+    /** Minimum gap between BoardGameGeek requests, process-wide. */
+    BGG_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(2500),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.AUTH_TEST_SECRET) {

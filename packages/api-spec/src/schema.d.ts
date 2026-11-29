@@ -170,7 +170,13 @@ export interface paths {
         /**
          * Search the game catalog
          * @description Case-insensitive name search. Returns BoardGameGeek games and custom games added by you or
-         *     by someone who shares a group with you. (BoardGameGeek search is added later.)
+         *     by someone who shares a group with you.
+         *
+         *     When the catalog has fewer than `limit` matches and none named exactly `query`, and `query`
+         *     is at least 3 characters, BoardGameGeek is searched too and its matches are added to the
+         *     catalog. Those calls are rate limited, so a miss can take a few seconds. BoardGameGeek
+         *     matches on alternate (e.g. translated) names, so some results may not contain `query`.
+         *     If BoardGameGeek is unavailable, the catalog results are returned on their own.
          */
         get: operations["searchGames"];
         put?: never;

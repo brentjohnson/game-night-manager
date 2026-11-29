@@ -28,3 +28,47 @@ describe('Game.createCustom', () => {
     );
   });
 });
+
+describe('Game.fromBgg', () => {
+  const thing = {
+    id: 'g2',
+    bggId: 224517,
+    name: ' Brass: Birmingham ',
+    year: 2018,
+    minPlayers: 2,
+    maxPlayers: 4,
+    minPlaytime: 60,
+    maxPlaytime: 120,
+    weight: 3.87,
+    thumbnailUrl: 'https://example.com/t.jpg',
+    imageUrl: null,
+    now: base.now,
+  };
+
+  it('makes a catalog entry that nobody owns', () => {
+    expect(Game.fromBgg(thing).toProps()).toMatchObject({
+      bggId: 224517,
+      name: 'Brass: Birmingham',
+      isCustom: false,
+      createdById: null,
+      weight: 3.87,
+    });
+  });
+
+  it('tidies odd upstream data instead of rejecting it', () => {
+    const game = Game.fromBgg({
+      ...thing,
+      name: '   ',
+      minPlayers: 6,
+      maxPlayers: 3,
+      weight: 0,
+    }).toProps();
+    expect(game).toMatchObject({
+      name: 'BoardGameGeek #224517',
+      minPlayers: 3,
+      maxPlayers: 6,
+      weight: null,
+    });
+    expect(Game.fromBgg({ ...thing, name: 'x'.repeat(300) }).name).toHaveLength(200);
+  });
+});

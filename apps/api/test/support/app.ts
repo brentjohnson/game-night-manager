@@ -1,3 +1,4 @@
+import type { BggGateway } from '../../src/application/ports/bgg-gateway.js';
 import { buildApp } from '../../src/http/app.js';
 import type { RateLimits } from '../../src/http/rate-limit.js';
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.js';
@@ -19,7 +20,9 @@ import {
 import { CLAIM_NS, TEST_SECRET } from './tokens.js';
 
 /** The real HTTP app (spec routing, validation, auth) wired to in-memory adapters. */
-export async function buildTestApp(opts: { rateLimits?: RateLimits } = {}) {
+export async function buildTestApp(
+  opts: { rateLimits?: RateLimits; bgg?: BggGateway | null } = {},
+) {
   const groups = new InMemoryGroupRepository();
   const adapters = {
     uow: new InMemoryUnitOfWork(),
@@ -31,6 +34,7 @@ export async function buildTestApp(opts: { rateLimits?: RateLimits } = {}) {
     games: new InMemoryGameRepository(groups),
     notifications: new InMemoryNotificationRepository(),
     plays: new InMemoryPlayRepository(),
+    bgg: opts.bgg ?? null,
     tokens: cryptoSecretTokens,
     clock: mutableClock(),
     ids: sequentialIds(),

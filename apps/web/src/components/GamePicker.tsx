@@ -7,8 +7,8 @@ import { GameBox, GameFacts } from './GameRow';
 const toInt = (value: string) => (value.trim() ? Number.parseInt(value, 10) : null);
 
 /**
- * Search the catalog and pick a game. If nothing matches, offer to add it as a custom game
- * (BoardGameGeek search arrives once API access is approved).
+ * Search the catalog (which falls back to BoardGameGeek on the server) and pick a game. If
+ * nothing matches, offer to add it as a custom game.
  */
 export function GamePicker({
   onPick,
@@ -53,7 +53,11 @@ export function GamePicker({
       </div>
       {trimmed.length >= 2 && (
         <div className="picker-results" role="list" aria-label="Matching games">
-          {search.isPending && <p className="small muted">Searching…</p>}
+          {search.isPending && (
+            <p className="small muted" role="status">
+              {trimmed.length >= 3 ? 'Searching, including BoardGameGeek…' : 'Searching…'}
+            </p>
+          )}
           {search.isError && <p className="hint error">{errorMessage(search.error)}</p>}
           {results.map((game) => (
             <button

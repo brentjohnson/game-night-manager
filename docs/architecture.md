@@ -197,7 +197,7 @@ flowchart LR
 | GET / PUT | `/users/{userId}/lists/top10` | Get, or replace the whole ordered list (PUT only for self) |
 | GET / PUT | `/users/{userId}/lists/want-to-play` | Same |
 | POST / DELETE | `/me/collection/{gameId}` | Manually add or remove a game |
-| GET | `/games?query=` | Catalog search (local cache, BGG fallback once API access is approved). Custom games show only to people sharing a group with their creator. |
+| GET | `/games?query=` | Catalog search (local catalog, BGG fallback on a miss). Custom games show only to people sharing a group with their creator. |
 | GET | `/games/{gameId}` | Game details |
 | POST | `/games` | Create a custom (non-BGG) game. Pulled into Phase 1 so games can be chosen before BGG access (ADR 0008). |
 
@@ -512,7 +512,9 @@ interface BggGateway {
 - **Collection `202` handling:** BGG returns `202 Accepted` while it builds the collection. Retry with backoff (e.g. 2 s, 4 s, 8 s … capped, max ~2 min).
 - **429/5xx:** exponential backoff with jitter. pg-boss retries the job (limited retries) on failure.
 - **No scheduled BGG calls:** BGG is only called as part of a user-initiated import or a catalog search miss. There are no cron jobs that touch BGG.
-- **Caching:** game metadata is upserted into `games`. Entries older than 30 days are refreshed only when a user-initiated import encounters them. Search hits a local `games` trigram index (`pg_trgm`) first and calls BGG only on a miss, capped by the limiter.
+- **Caching:** game metadata is upserted into `games`. Entries older than 30 days are refreshed only when a user-initiated import encounters them. Search hits the local `games` table first and calls BGG only on a miss, capped by the limiter (a `pg_trgm` index can be added when the catalog grows).
+- **Search miss (Phase 1):** a miss is a query of 3+ characters with fewer than `limit` local results and no exact name match. The API calls `/search`, ranks hits like local search, fetches `/thing` details in one call for the top hits not yet cached, upserts them, and returns local and BGG results together. Search results are reused per query for an hour (in process). The limiter (`BGG_MIN_INTERVAL_MS`, default 2.5 s) refuses rather than queues once 3 requests are waiting, and any BGG failure falls back to the local results. This runs in the API process; until the worker hosts BGG calls, each API instance has its own limiter.
+- **Development without a token:** `pnpm bgg:fake` (`apps/api/dev/fake-bgg/`) serves `/search` and `/thing` in BGG's XML shape from a fixed catalog with real BGG IDs; tests use it to exercise the real adapter over HTTP. Parsing is also tested against recorded-style fixtures in `apps/api/test/fixtures/bgg/`.
 
 ### 8.3 Collection import job
 
@@ -635,7 +637,7 @@ flowchart TB
 - **Images:** `gnm-api` (multi-stage Node build, distroless or `node:24-slim`, non-root) and `gnm-web` (Caddy image with the built SPA baked in). Both are built in CI and pushed to GHCR, tagged with git SHA and semver.
 - **Same origin:** Caddy serves the SPA and `/api` on one domain, so no CORS configuration is needed for the web app. CORS is configured for explicit origins only if future web clients appear.
 - **Exposure:** Postgres is not published to the host network. If the host is on a home network, use **Cloudflare Tunnel** or similar instead of port-forwarding, or a small VPS with Caddy handling Let's Encrypt.
-- **Secrets:** `.env` file on the host (`chmod 600`, not in git) or Docker secrets. Required: `DATABASE_URL`, `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `BGG_API_TOKEN`, `ENCRYPTION_KEY` (P2). Config is validated at boot with zod, and the app fails fast if anything is missing.
+- **Secrets:** `.env` file on the host (`chmod 600`, not in git) or Docker secrets. Required: `DATABASE_URL`, `AUTH0_DOMAIN`, `AUTH0_AUDIENCE`, `ENCRYPTION_KEY` (P2). Optional: `BGG_API_TOKEN` (without it, game search is local only). Config is validated at boot with zod, and the app fails fast if anything is missing.
 - **Backups:** nightly `pg_dump -Fc`, keeping 14 daily and 8 weekly copies, synced offsite (e.g. restic or rclone to cloud storage). A documented restore drill runs at least once per phase.
 - **Updates:** `docker compose pull && docker compose up -d` (migrate runs first through `depends_on: condition: service_completed_successfully`). Optional: a GitHub Actions deploy job over SSH.
 

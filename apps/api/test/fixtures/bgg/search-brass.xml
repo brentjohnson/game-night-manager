@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?><items total="4" termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+	<item type="boardgame" id="224517">
+		<name type="primary" value="Brass: Birmingham"/>
+		<yearpublished value="2018" />
+	</item>
+	<item type="boardgame" id="28720">
+		<name type="alternate" value="Brass"/>
+		<yearpublished value="2007" />
+	</item>
+	<item type="boardgame" id="400001">
+		<name type="primary" value="Brass &amp; Brawn: The &#039;Smith&#039;s Guild"/>
+	</item>
+	<item type="boardgame" id="">
+		<name type="primary" value="Missing ID"/>
+	</item>
+</items>

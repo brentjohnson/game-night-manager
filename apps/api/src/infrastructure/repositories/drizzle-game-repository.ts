@@ -66,4 +66,37 @@ export class DrizzleGameRepository implements GameRepository {
   async create(tx: Tx, game: Game): Promise<void> {
     await asDbTx(tx).insert(games).values(game.toProps());
   }
+
+  async findByBggIds(tx: Tx, bggIds: readonly number[]): Promise<Game[]> {
+    if (bggIds.length === 0) return [];
+    const rows = await asDbTx(tx)
+      .select()
+      .from(games)
+      .where(inArray(games.bggId, [...bggIds]));
+    return rows.map(toGame);
+  }
+
+  async upsertBggGames(tx: Tx, list: readonly Game[], now: Date): Promise<Game[]> {
+    if (list.length === 0) return [];
+    const rows = await asDbTx(tx)
+      .insert(games)
+      .values(list.map((g) => ({ ...g.toProps(), metadataRefreshedAt: now })))
+      .onConflictDoUpdate({
+        target: games.bggId,
+        set: {
+          name: sql`excluded.name`,
+          year: sql`excluded.year`,
+          minPlayers: sql`excluded.min_players`,
+          maxPlayers: sql`excluded.max_players`,
+          minPlaytime: sql`excluded.min_playtime`,
+          maxPlaytime: sql`excluded.max_playtime`,
+          weight: sql`excluded.weight`,
+          thumbnailUrl: sql`excluded.thumbnail_url`,
+          imageUrl: sql`excluded.image_url`,
+          metadataRefreshedAt: sql`excluded.metadata_refreshed_at`,
+        },
+      })
+      .returning();
+    return rows.map(toGame);
+  }
 }

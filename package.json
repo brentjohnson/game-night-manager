@@ -17,7 +17,8 @@
     "test": "pnpm -r test",
     "test:int": "pnpm --filter @gnm/api test:int",
     "db:generate": "pnpm --filter @gnm/api db:generate",
-    "db:migrate": "pnpm --filter @gnm/api db:migrate"
+    "db:migrate": "pnpm --filter @gnm/api db:migrate",
+    "bgg:fake": "pnpm --filter @gnm/api bgg:fake"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

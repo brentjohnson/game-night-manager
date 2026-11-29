@@ -14,7 +14,8 @@
     "test": "vitest run --project unit",
     "test:int": "vitest run --project integration",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
+    "bgg:fake": "tsx dev/fake-bgg/main.ts"
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.0",
@@ -22,6 +23,7 @@
     "@gnm/api-spec": "workspace:*",
     "@scalar/fastify-api-reference": "^1.85.0",
     "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.8",
     "fastify-openapi-glue": "^4.13.0",
     "jose": "^6.2.18",

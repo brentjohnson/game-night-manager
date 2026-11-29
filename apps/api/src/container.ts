@@ -3,6 +3,7 @@ import type { AppDeps } from './http/app.js';
 import type { Config } from './config.js';
 import { createTokenVerifier } from './infrastructure/auth/token-verifier.js';
 import { createDatabase } from './infrastructure/db/client.js';
+import { XmlBggGateway } from './infrastructure/bgg/xml-bgg-gateway.js';
 import { DrizzleUnitOfWork } from './infrastructure/db/unit-of-work.js';
 import { DrizzlePlayRepository } from './infrastructure/repositories/drizzle-play-repository.js';
 import { DrizzleNotificationRepository } from './infrastructure/repositories/drizzle-notification-repository.js';
@@ -22,6 +23,16 @@ import { createUseCases } from './use-cases.js';
 export function createContainer(config: Config) {
   const { db, pool } = createDatabase(config.DATABASE_URL);
   const ids = uuidV7Generator;
+  const warn = (msg: string, details: Record<string, unknown>) =>
+    console.warn(JSON.stringify({ level: 40, time: Date.now(), msg, ...details }));
+  const bgg = config.BGG_API_TOKEN
+    ? new XmlBggGateway({
+        baseUrl: config.BGG_BASE_URL,
+        token: config.BGG_API_TOKEN,
+        minIntervalMs: config.BGG_MIN_INTERVAL_MS,
+        log: warn,
+      })
+    : null;
 
   const deps: AppDeps = {
     logLevel: config.LOG_LEVEL,
@@ -45,6 +56,7 @@ export function createContainer(config: Config) {
       games: new DrizzleGameRepository(),
       notifications: new DrizzleNotificationRepository(),
       plays: new DrizzlePlayRepository(),
+      bgg,
       tokens: cryptoSecretTokens,
       clock: systemClock,
       ids,

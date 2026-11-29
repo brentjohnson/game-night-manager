@@ -1,6 +1,6 @@
 # 0008. BGG behind an anti-corruption layer with process-wide rate limiting
 
-- **Status:** Accepted (implementation in Phase 2)
+- **Status:** Accepted (search in Phase 1, imports in Phase 2)
 - **Date:** 2026-11-28
 
 ## Context

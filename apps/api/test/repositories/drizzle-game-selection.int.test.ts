@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -109,6 +110,40 @@ describe('DrizzleGameRepository', () => {
       games.search(tx, { text: 'homebrew', viewerId: stranger, limit: 50 }),
     );
     expect(found.map((g) => g.id)).not.toContain(id);
+  });
+
+  it('upserts BGG games by BGG ID, keeping the catalog ID and refreshing details', async () => {
+    const bggId = 700_000 + Math.floor(Math.random() * 100_000);
+    const fromBgg = (name: string, weight: number | null) =>
+      Game.fromBgg({
+        id: ids.newId(),
+        bggId,
+        name,
+        year: 2020,
+        minPlayers: 2,
+        maxPlayers: 4,
+        minPlaytime: 30,
+        maxPlaytime: 60,
+        weight,
+        thumbnailUrl: 'https://example.com/t.jpg',
+        imageUrl: null,
+        now,
+      });
+
+    const [first] = await uow.run((tx) =>
+      games.upsertBggGames(tx, [fromBgg('Old Name', null)], now),
+    );
+    const later = new Date(now.getTime() + 86_400_000);
+    const [second] = await uow.run((tx) =>
+      games.upsertBggGames(tx, [fromBgg('New Name', 2.5)], later),
+    );
+    expect(second!.id).toBe(first!.id);
+    expect(second!.toProps()).toMatchObject({ name: 'New Name', weight: 2.5, isCustom: false });
+
+    const found = await uow.run((tx) => games.findByBggIds(tx, [bggId, 1]));
+    expect(found.map((g) => g.id)).toEqual([first!.id]);
+    const [row] = await db.select().from(gamesTable).where(eq(gamesTable.bggId, bggId));
+    expect(row!.metadataRefreshedAt).toEqual(later);
   });
 });
 

@@ -13,7 +13,8 @@ with a spec-first OpenAPI contract.
 join links and codes), event scheduling (drafts, date polls, confirming a date, RSVPs) and game
 selection (host pick, or a shortlist with a thumbs-up vote; custom games) work end to end, as do
 in-app notifications, the home dashboard, and basic play logging (members and guests, scores,
-places and winners). BGG game search comes next, once API access is approved.
+places and winners). Game search falls back to BoardGameGeek; until the BGG API token arrives it
+runs against a local fake BGG server (`pnpm bgg:fake`).
 
 ## Repository layout
 
@@ -56,6 +57,11 @@ pnpm dev:worker                            # optional: background worker
 
 Open http://localhost:5173. API docs are at http://localhost:3000/api/docs.
 
+**BoardGameGeek search:** without `BGG_API_TOKEN`, game search covers only games already in the
+catalog plus custom games. To try BGG search without a token, run `pnpm bgg:fake` (a stand-in
+for the XML API with a couple of dozen well-known games) and set the `BGG_*` lines it prints in
+`.env`.
+
 ## Common tasks
 
 | Command | What it does |
@@ -68,6 +74,7 @@ Open http://localhost:5173. API docs are at http://localhost:3000/api/docs.
 | `pnpm test` | Unit and HTTP contract tests (no database needed) |
 | `pnpm test:int` | Repository tests against a real Postgres via Testcontainers |
 | `pnpm build` | Build everything |
+| `pnpm bgg:fake` | Fake BoardGameGeek XML API on :4100 for local development |
 
 **Podman users:** Testcontainers needs a Docker-compatible socket:
 
