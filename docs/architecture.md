@@ -614,6 +614,8 @@ The worker is the same image as the API with a different entrypoint (`node dist/
 
 ## 11. Deployment (Self-Hosted Docker)
 
+Step-by-step instructions, secrets and the path to Kubernetes are in [deployment.md](deployment.md).
+
 ### 11.1 Compose topology
 
 ```mermaid

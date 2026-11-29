@@ -94,6 +94,9 @@ pnpm test:int
 
 ## Deployment
 
+The full guide, including every secret and setting, is [docs/deployment.md](docs/deployment.md).
+In short:
+
 ```sh
 cd deploy
 cp .env.example .env    # set SITE_ADDRESS, POSTGRES_PASSWORD, AUTH0_*
