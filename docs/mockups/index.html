@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important} body{margin:0} img{max-width:100%}</style>
+<title>Game Night Mockups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Lilita+One&display=swap">
+<style>
+/* Layout: the page is a tabletop. Panels sit on it like punched cardboard tiles with a hard drop shadow; a score track of screens runs across the top. */
+:root {
+  --table: #E2D1AE;
+  --table-dot: #D6C29A;
+  --card: #FFFBF3;
+  --card-2: #F5ECDA;
+  --ink: #2A1E13;
+  --ink-soft: #6B5741;
+  --line: #E3D4B7;
+  --outline: #2A1E13;
+  --drop: #2A1E13;
+  --red: #CF4338;
+  --blue: #2B67AE;
+  --yellow: #EDAE28;
+  --green: #33905A;
+  --purple: #7849AC;
+  --orange: #DE6E28;
+  --on-color: #FFFFFF;
+  --on-yellow: #2A1E13;
+  --yes-bg: #D8EED7;
+  --maybe-bg: #FBE9BD;
+  --no-bg: #F6D4CF;
+  --focus: #2B67AE;
+  --f-display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --table: #0F211A; --table-dot: #15302A; --card: #1A2E26; --card-2: #22392F;
+    --ink: #F2EADB; --ink-soft: #A7BAAD; --line: #2B463A; --outline: #4F7565; --drop: #040B08;
+    --red: #EE6B5F; --blue: #64A0E8; --yellow: #F3C455; --green: #5CBF7D; --purple: #A983DE; --orange: #F29652;
+    --on-color: #0F211A; --on-yellow: #2A1E13;
+    --yes-bg: #1F4630; --maybe-bg: #4A3D17; --no-bg: #4D2420; --focus: #64A0E8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --table: #0F211A; --table-dot: #15302A; --card: #1A2E26; --card-2: #22392F;
+  --ink: #F2EADB; --ink-soft: #A7BAAD; --line: #2B463A; --outline: #4F7565; --drop: #040B08;
+  --red: #EE6B5F; --blue: #64A0E8; --yellow: #F3C455; --green: #5CBF7D; --purple: #A983DE; --orange: #F29652;
+  --on-color: #0F211A; --on-yellow: #2A1E13;
+  --yes-bg: #1F4630; --maybe-bg: #4A3D17; --no-bg: #4D2420; --focus: #64A0E8;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--table);
+  background-image: radial-gradient(var(--table-dot) 1px, transparent 1.2px);
+  background-size: 7px 7px;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--card);
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 400; letter-spacing: 0.01em; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.muted { color: var(--ink-soft); }
+.small { font-size: 13px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.icon { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.icon-lg { width: 26px; height: 26px; }
+
+/* ---------- Score track (screen picker) ---------- */
+.track-band { background: var(--card-2); border-bottom: 2px solid var(--outline); }
+.track-inner { padding-block: 10px; display: flex; align-items: center; gap: 12px; }
+.track-title { font-family: var(--f-display); font-size: 14px; white-space: nowrap; color: var(--ink-soft); }
+.track { display: flex; gap: 0; overflow-x: auto; flex: 1; min-width: 0; padding-bottom: 4px; }
+.track a {
+  flex: none; display: flex; flex-direction: column; justify-content: space-between;
+  width: 92px; height: 56px; padding: 5px 7px; text-decoration: none;
+  border: 2px solid var(--outline); margin-left: -2px; background: var(--card);
+  font-size: 12px; font-weight: 700; line-height: 1.15;
+}
+.track a:first-child { margin-left: 0; border-radius: 8px 0 0 8px; }
+.track a:last-child { border-radius: 0 8px 8px 0; }
+.track a .n { font-family: var(--f-mono); font-size: 11px; color: var(--ink-soft); }
+.track a.on { background: var(--yellow); color: var(--on-yellow); }
+.track a.on .n { color: var(--on-yellow); }
+
+/* ---------- App bar ---------- */
+.app-bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--card); border-bottom: 3px solid var(--outline);
+}
+.app-bar .wrap { display: flex; align-items: center; gap: 18px; padding-block: 10px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 8px; text-decoration: none; font-family: var(--f-display); font-size: 1.35rem; }
+.logo .die { width: 30px; height: 30px; }
+.nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.nav a { text-decoration: none; font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+.nav a:hover { background: var(--card-2); }
+.nav a.on { background: var(--ink); color: var(--card); }
+.bar-right { display: flex; align-items: center; gap: 10px; }
+.turn-badge {
+  display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  background: var(--red); color: var(--on-color); font-weight: 800; font-size: 13px;
+  padding: 5px 10px; border-radius: 999px; border: 2px solid var(--outline);
+}
+.bell { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--outline); background: var(--card-2); }
+.bell b { position: absolute; top: -6px; right: -6px; background: var(--yellow); color: var(--on-yellow); border: 2px solid var(--outline); font-size: 11px; min-width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; }
+body.signed-out .app-bar { display: none; }
+
+main { padding-block: 28px 64px; }
+.screen-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+.screen-head .stack { gap: 6px; }
+
+/* ---------- Tiles, buttons, chips ---------- */
+.tile {
+  background: var(--card); border: 2px solid var(--outline); border-radius: 14px;
+  box-shadow: 0 5px 0 var(--drop); padding: 20px; min-width: 0;
+}
+.tile-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--f-body); font-weight: 800; font-size: 14px; text-decoration: none; cursor: pointer;
+  background: var(--red); color: var(--on-color); border: 2px solid var(--outline); border-radius: 10px;
+  padding: 8px 14px; box-shadow: 0 3px 0 var(--drop); transition: transform .06s, box-shadow .06s;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--drop); }
+.btn.alt { background: var(--card); color: var(--ink); }
+.btn.blue { background: var(--blue); }
+.btn.green { background: var(--green); }
+.btn.sm { font-size: 13px; padding: 5px 10px; }
+.btn.big { font-size: 17px; padding: 12px 22px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  border: 1.5px solid var(--outline); border-radius: 999px; padding: 1px 9px;
+  font-size: 12px; font-weight: 800; background: var(--card-2);
+}
+.chip.poll { background: var(--yellow); color: var(--on-yellow); }
+.chip.vote { background: var(--blue); color: var(--on-color); }
+.chip.sched { background: var(--green); color: var(--on-color); }
+.chip.warn { background: var(--no-bg); }
+.chip.exp { background: var(--purple); color: var(--on-color); }
+.chip.role { background: var(--card); }
+
+/* ---------- Tokens (avatars) & meeples ---------- */
+.tok {
+  --c: var(--blue);
+  width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--c); color: var(--on-color); font-family: var(--f-display); font-size: 15px;
+  border: 2px solid var(--outline); box-shadow: inset 0 0 0 3px rgb(255 255 255 / .25);
+}
+.tok.y { color: var(--on-yellow); }
+.tok.sm { width: 26px; height: 26px; font-size: 12px; }
+.toks { display: flex; }
+.toks .tok { margin-left: -8px; }
+.toks .tok:first-child { margin-left: 0; }
+.meeple { width: 20px; height: 20px; fill: var(--c, var(--ink)); stroke: var(--outline); stroke-width: 1.2; }
+.meeples { display: inline-flex; gap: 1px; align-items: center; }
+.c-red { --c: var(--red); } .c-blue { --c: var(--blue); } .c-yellow { --c: var(--yellow); }
+.c-green { --c: var(--green); } .c-purple { --c: var(--purple); } .c-orange { --c: var(--orange); }
+
+/* ---------- Game box art ---------- */
+.box {
+  --c1: var(--blue); --c2: var(--green);
+  width: 58px; height: 58px; flex: none; border-radius: 8px; border: 2px solid var(--outline);
+  background: linear-gradient(135deg, var(--c1) 0 55%, var(--c2) 55% 100%);
+  box-shadow: 3px 3px 0 var(--drop); display: grid; place-items: center;
+  color: #fff; font-family: var(--f-display); font-size: 15px; text-shadow: 0 2px 0 rgb(0 0 0 / .35); text-align: center; line-height: 1;
+}
+.box.sm { width: 42px; height: 42px; font-size: 12px; box-shadow: 2px 2px 0 var(--drop); }
+
+/* ---------- Layout grids ---------- */
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+@media (max-width: 860px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Dashboard ---------- */
+.turn-list { display: flex; flex-direction: column; gap: 12px; }
+.turn {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 14px; border: 2px dashed var(--outline); border-radius: 12px; background: var(--card-2);
+}
+.turn .pip-ico { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--outline); display: grid; place-items: center; background: var(--c); color: var(--on-color); }
+.turn .pip-ico.y { color: var(--on-yellow); }
+.turn h3 { font-family: var(--f-body); font-weight: 800; font-size: 15px; }
+.turn .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 620px) {
+  .turn { grid-template-columns: auto minmax(0, 1fr); }
+  .turn .actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.deadline { color: var(--red); font-weight: 700; }
+.cal {
+  width: 56px; flex: none; text-align: center; border: 2px solid var(--outline); border-radius: 8px; overflow: hidden; background: var(--card);
+}
+.cal .m { background: var(--red); color: var(--on-color); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 1px 0; }
+.cal .d { font-family: var(--f-display); font-size: 24px; line-height: 1.2; }
+.cal .w { font-size: 11px; font-weight: 700; color: var(--ink-soft); padding-bottom: 2px; }
+.cal.tbd .m { background: var(--yellow); color: var(--on-yellow); }
+.event-row { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1.5px solid var(--line); }
+.event-row:first-of-type { border-top: 0; padding-top: 0; }
+.event-row .body { flex: 1; min-width: 0; }
+.event-row .title { font-weight: 800; text-decoration: none; }
+.group-card { display: flex; flex-direction: column; gap: 12px; text-decoration: none; }
+.group-card h3 { font-size: 1.3rem; }
+.result-line { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1.5px solid var(--line); }
+.result-line:first-of-type { border-top: 0; }
+
+/* ---------- Tables ---------- */
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1.5px solid var(--line); vertical-align: middle; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); font-weight: 800; }
+td.num, th.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.who { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 700; }
+
+/* ---------- Availability matrix ---------- */
+.matrix th.opt { text-align: center; min-width: 120px; }
+.matrix th.opt .when { font-family: var(--f-display); font-size: 16px; color: var(--ink); text-transform: none; letter-spacing: 0; display: block; }
+.matrix th.opt.best { background: var(--yellow); color: var(--on-yellow); border-radius: 10px 10px 0 0; }
+.matrix th.opt.best .when { color: var(--on-yellow); }
+.matrix td.cell { text-align: center; }
+.av {
+  display: inline-grid; place-items: center; width: 40px; height: 34px; border-radius: 8px;
+  border: 2px solid var(--outline); background: var(--card); font-weight: 800; font-size: 15px; color: var(--ink);
+}
+.av[data-v="yes"] { background: var(--yes-bg); }
+.av[data-v="if_needed"] { background: var(--maybe-bg); }
+.av[data-v="no"] { background: var(--no-bg); }
+.av[data-v=""] { border-style: dashed; color: var(--ink-soft); }
+button.av { cursor: pointer; font-family: var(--f-body); }
+tr.me td { background: var(--card-2); }
+.matrix tfoot td { font-family: var(--f-mono); font-size: 13px; text-align: center; border-bottom: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-soft); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend .av { width: 26px; height: 22px; font-size: 12px; }
+
+/* ---------- Candidate / game rows ---------- */
+.game-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1.5px solid var(--line); }
+.game-row:first-child { border-top: 0; padding-top: 4px; }
+.game-row h3 { font-family: var(--f-body); font-weight: 800; font-size: 16px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); }
+.facts span { display: inline-flex; align-items: center; gap: 4px; }
+.facts .icon { width: 14px; height: 14px; }
+.signals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sig { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 6px; background: var(--card-2); border: 1.5px solid var(--line); }
+.sig.top { background: var(--maybe-bg); }
+.sig.want { background: var(--no-bg); }
+@media (max-width: 620px) {
+  .game-row { grid-template-columns: auto minmax(0, 1fr); }
+  .game-row > :last-child { grid-column: 1 / -1; }
+}
+.toggle {
+  cursor: pointer; font-family: var(--f-body); font-weight: 800; font-size: 13px; white-space: nowrap;
+  border: 2px solid var(--outline); border-radius: 10px; padding: 7px 12px; background: var(--card); color: var(--ink);
+  box-shadow: 0 3px 0 var(--drop); display: inline-flex; align-items: center; gap: 6px;
+}
+.toggle[aria-pressed="true"] { background: var(--green); color: var(--on-color); }
+.seg { display: inline-flex; border: 2px solid var(--outline); border-radius: 10px; overflow: hidden; }
+.seg button { font-family: var(--f-body); font-weight: 800; font-size: 13px; cursor: pointer; border: 0; padding: 7px 12px; background: var(--card); color: var(--ink); border-left: 2px solid var(--outline); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.pips { display: inline-flex; gap: 4px; }
+.pips button {
+  width: 30px; height: 30px; border-radius: 7px; border: 2px solid var(--outline); background: var(--card);
+  cursor: pointer; display: grid; place-items: center; padding: 0; color: var(--ink);
+}
+.pips button.on { background: var(--yellow); color: var(--on-yellow); }
+.pips button svg { width: 16px; height: 16px; fill: currentColor; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rank-list li { display: grid; grid-template-columns: 38px auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border: 2px solid var(--outline); border-radius: 12px; background: var(--card); }
+.rank-num { font-family: var(--f-display); font-size: 22px; text-align: center; }
+.rank-list li:nth-child(1) .rank-num { color: var(--red); }
+.updown { display: flex; flex-direction: column; gap: 4px; }
+.updown button { width: 30px; height: 24px; border: 2px solid var(--outline); border-radius: 6px; background: var(--card-2); cursor: pointer; color: var(--ink); font-weight: 800; line-height: 1; }
+
+/* ---------- Forms ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label, .field .lbl { font-weight: 800; font-size: 14px; }
+.field .hint { font-size: 13px; color: var(--ink-soft); }
+input[type="text"], input[type="email"], input[type="number"], input[type="datetime-local"], input[type="date"], select, textarea {
+  font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--outline); border-radius: 10px;
+  padding: 9px 12px; width: 100%; min-width: 0;
+}
+textarea { min-height: 80px; resize: vertical; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.choice-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.choice { position: relative; display: block; cursor: pointer; }
+.choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.choice .face { display: flex; flex-direction: column; gap: 4px; height: 100%; border: 2px solid var(--outline); border-radius: 12px; padding: 14px; background: var(--card); box-shadow: 0 3px 0 var(--drop); }
+.choice .face strong { font-family: var(--f-display); font-weight: 400; font-size: 17px; }
+.choice input:checked + .face { background: var(--yellow); color: var(--on-yellow); }
+.choice input:checked + .face .muted { color: var(--on-yellow); }
+.choice input:focus-visible + .face { outline: 3px solid var(--focus); outline-offset: 2px; }
+.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.check { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font-weight: 700; cursor: pointer; background: var(--card); }
+.check input { width: 18px; height: 18px; accent-color: var(--green); }
+.date-opt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+@media (max-width: 560px) { .date-opt { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Sign-in box lid ---------- */
+.lid-wrap { min-height: 80vh; display: grid; place-items: center; padding-block: 40px; }
+.lid {
+  width: min(560px, 100%); border: 3px solid var(--outline); border-radius: 18px; background: var(--red);
+  box-shadow: 10px 12px 0 var(--drop); overflow: hidden; color: var(--on-color); position: relative;
+}
+.lid-top { padding: 36px 28px 28px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  background: radial-gradient(circle at 20% 15%, rgb(255 255 255 / .18) 0 18%, transparent 19%), radial-gradient(circle at 85% 70%, rgb(0 0 0 / .14) 0 22%, transparent 23%), var(--red); }
+.lid-title { font-family: var(--f-display); font-size: clamp(2.8rem, 10vw, 4.4rem); line-height: .9; text-shadow: 0 5px 0 var(--outline); color: #FFF7E6; }
+.lid-sub { font-weight: 700; font-size: 16px; color: #FFF7E6; max-width: 34ch; }
+.lid .meeple-row { display: flex; gap: 6px; }
+.lid .meeple-row svg { width: 34px; height: 34px; stroke: #2A1E13; stroke-width: 1; }
+.lid-strip { display: grid; grid-template-columns: repeat(3, 1fr); background: #FFF7E6; color: #2A1E13; border-top: 3px solid var(--outline); }
+.lid-strip div { padding: 10px; text-align: center; border-left: 2px solid #2A1E13; }
+.lid-strip div:first-child { border-left: 0; }
+.lid-strip b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 20px; }
+.lid-strip span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.signin-panel { margin-top: 28px; width: min(560px, 100%); }
+.providers { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+/* ---------- Profile ---------- */
+.quota { display: flex; gap: 6px; }
+.quota i { width: 28px; height: 28px; border-radius: 7px; border: 2px solid var(--outline); display: grid; place-items: center; background: var(--green); }
+.quota i.used { background: var(--card-2); }
+.quota i::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--card); }
+.quota i.used::after { background: var(--line); }
+.top10 { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.top10 li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1.5px solid var(--line); }
+.top10 li:first-child { border-top: 0; }
+.top10 .r { font-family: var(--f-display); font-size: 18px; width: 26px; text-align: right; }
+.top10 .grip { margin-left: auto; color: var(--ink-soft); letter-spacing: -2px; font-weight: 800; cursor: grab; }
+.bgg-mark { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.notice { border: 2px dashed var(--outline); border-radius: 12px; padding: 12px 14px; background: var(--card-2); font-size: 14px; }
+.join-code { font-family: var(--f-mono); font-size: 26px; font-weight: 700; letter-spacing: .12em; background: var(--card-2); border: 2px dashed var(--outline); border-radius: 10px; padding: 6px 14px; display: inline-block; }
+.trophy { cursor: pointer; width: 38px; height: 34px; border-radius: 8px; border: 2px solid var(--outline); background: var(--card); color: var(--ink-soft); display: grid; place-items: center; }
+.trophy[aria-pressed="true"] { background: var(--yellow); color: var(--on-yellow); }
+.score-in { width: 90px !important; text-align: right; font-family: var(--f-mono); }
+.pos-in { width: 64px !important; text-align: right; font-family: var(--f-mono); }
+
+@media (prefers-reduced-motion: reduce) { .btn, .toggle { transition: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-meeple" viewBox="0 0 24 24"><path d="M12 2C13.8 2 15.2 3.4 15.2 5.2C15.2 6.3 14.7 7.2 13.9 7.8C17 8.2 21.5 9.4 21.5 11.4C21.5 12.7 19.1 13 17.1 12.7L20 20.3C20.3 21.1 19.7 22 18.8 22L14.6 22L12 17.5L9.4 22L5.2 22C4.3 22 3.7 21.1 4 20.3L6.9 12.7C4.9 13 2.5 12.7 2.5 11.4C2.5 9.4 7 8.2 10.1 7.8C9.3 7.2 8.8 6.3 8.8 5.2C8.8 3.4 10.2 2 12 2Z"/></symbol>
+    <symbol id="i-die" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="7" fill="#FFF7E6" stroke="#2A1E13" stroke-width="2.5"/><circle cx="10" cy="10" r="2.6" fill="#CF4338"/><circle cx="16" cy="16" r="2.6" fill="#CF4338"/><circle cx="22" cy="22" r="2.6" fill="#CF4338"/><circle cx="22" cy="10" r="2.6" fill="#2A1E13"/><circle cx="10" cy="22" r="2.6" fill="#2A1E13"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.7.7-5 4.6 1.4 6.7L12 17.3 6 20.7l1.4-6.7-5-4.6 6.7-.7z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v4H8v-4h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 1 6 6v4l2 3v2H4v-2l2-3V8a6 6 0 0 1 6-6zm-2.5 17h5a2.5 2.5 0 0 1-5 0z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM11 7h2v5.4l3.5 2.1-1 1.7L11 13.6z"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><path d="M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm7.5 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 19c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15.5-5.8c2.6.3 4.5 2.4 4.5 4.8v2h-4v-1c0-2.3-.2-4.2-.5-5.8z"/></symbol>
+    <symbol id="i-weight" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 2.8 4H19l3 14H2L5 7h4.2A3 3 0 0 1 12 3zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14zM5 6v2h14V6z"/></symbol>
+    <symbol id="i-vote" viewBox="0 0 24 24"><path d="M9.5 15.5 4.8 10.8l1.8-1.8 2.9 2.9 7.9-7.9 1.8 1.8zM3 18h18v3H3z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.5 7.5v.1V17h15V7.6z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.6 13.4a1 1 0 0 0 1.4 0l4-4a3 3 0 1 0-4.2-4.2l-1.3 1.3 1.4 1.4 1.3-1.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 0 0 1.4zm2.8-2.8a1 1 0 0 0-1.4 0l-4 4a3 3 0 1 0 4.2 4.2l1.3-1.3-1.4-1.4-1.3 1.3a1 1 0 1 1-1.4-1.4l4-4a1 1 0 0 0 0-1.4z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ======== Score track: mockup screen picker ======== -->
+<div class="track-band">
+  <div class="wrap track-inner">
+    <span class="track-title">Mockup screens</span>
+    <nav class="track" aria-label="Mockup screens">
+      <a data-nav href="#sign-in"><span class="n">01</span>Sign in</a>
+      <a data-nav href="#welcome"><span class="n">02</span>Player setup</a>
+      <a data-nav href="#dashboard"><span class="n">03</span>Dashboard</a>
+      <a data-nav href="#group"><span class="n">04</span>Group</a>
+      <a data-nav href="#new-event"><span class="n">05</span>New game night</a>
+      <a data-nav href="#event"><span class="n">06</span>Event &amp; dates</a>
+      <a data-nav href="#library"><span class="n">07</span>Combined library</a>
+      <a data-nav href="#vote"><span class="n">08</span>Game vote</a>
+      <a data-nav href="#log-play"><span class="n">09</span>Log a play</a>
+      <a data-nav href="#profile"><span class="n">10</span>Profile &amp; lists</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ======== App bar ======== -->
+<header class="app-bar">
+  <div class="wrap">
+    <a class="logo" href="#dashboard"><svg class="die"><use href="#i-die"/></svg>Game Night</a>
+    <nav class="nav" aria-label="Main">
+      <a data-nav href="#dashboard">Home</a>
+      <a data-nav href="#group">Groups</a>
+      <a data-nav href="#library">Library</a>
+      <a data-nav href="#profile">My games</a>
+    </nav>
+    <div class="bar-right">
+      <a class="turn-badge" href="#dashboard"><svg class="icon"><use href="#i-meeple"/></svg>Your turn · 4</a>
+      <span class="bell" title="3 unread notifications"><svg class="icon"><use href="#i-bell"/></svg><b>3</b></span>
+      <span class="tok sm c-red" title="Riley (you)">R</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= 01 SIGN IN ================= -->
+<section data-screen="sign-in" hidden>
+  <div class="lid-wrap">
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+      <div class="lid">
+        <div class="lid-top">
+          <div class="meeple-row" aria-hidden="true">
+            <svg style="fill:#2B67AE"><use href="#i-meeple"/></svg>
+            <svg style="fill:#EDAE28"><use href="#i-meeple"/></svg>
+            <svg style="fill:#33905A"><use href="#i-meeple"/></svg>
+            <svg style="fill:#7849AC"><use href="#i-meeple"/></svg>
+          </div>
+          <div class="lid-title">Game<br>Night</div>
+          <p class="lid-sub">Pick a date, vote on the game, and keep score. No group-chat chaos.</p>
+        </div>
+        <div class="lid-strip">
+          <div><b>2–∞</b><span>Players</span></div>
+          <div><b>30 sec</b><span>Setup</span></div>
+          <div><b>10+</b><span>Ages</span></div>
+        </div>
+      </div>
+      <div class="tile signin-panel stack" style="text-align:center;align-items:center">
+        <a class="btn big" href="#welcome">Sign in or create an account</a>
+        <div class="providers small muted">
+          <span>Google</span>·<span>Apple</span>·<span>Microsoft</span>·<span>Discord</span>·<span>GitHub</span>·<span>Email &amp; password</span>
+        </div>
+        <p class="small muted">Sign-in is handled by Auth0. Forgot your password? You can reset it on the sign-in screen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 WELCOME / PLAYER SETUP ================= -->
+<section data-screen="welcome" hidden>
+  <div style="max-width:640px;margin:24px auto 0" class="stack">
+    <div class="stack" style="gap:6px;text-align:center;align-items:center">
+      <svg class="die" style="width:48px;height:48px"><use href="#i-die"/></svg>
+      <h1>Set up your player card</h1>
+      <p class="muted">You only do this once. Everything except your username can change later.</p>
+    </div>
+    <form class="tile stack" style="gap:18px" onsubmit="event.preventDefault();location.hash='dashboard'">
+      <div class="row" style="gap:14px">
+        <span class="tok c-red" style="width:64px;height:64px;font-size:28px">R</span>
+        <div class="stack" style="gap:2px">
+          <strong>Photo from your Google account</strong>
+          <span class="small muted">riley.chen@example.com</span>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="w-display">Display name</label>
+          <input id="w-display" type="text" value="Riley Chen">
+        </div>
+        <div class="field">
+          <label for="w-user">Username</label>
+          <input id="w-user" type="text" value="riley">
+          <span class="hint">Friends use this to add you to groups. <b style="color:var(--green)">Available</b></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="w-tz">Time zone</label>
+        <select id="w-tz"><option>America/Chicago (detected)</option><option>America/New_York</option><option>America/Denver</option><option>America/Los_Angeles</option></select>
+      </div>
+      <div class="field">
+        <label for="w-bgg">BoardGameGeek username <span class="muted" style="font-weight:600">(optional)</span></label>
+        <input id="w-bgg" type="text" placeholder="e.g. riley_plays">
+        <span class="hint">Your collection imports as soon as you save. This uses 1 of your 3 BGG imports for today.</span>
+      </div>
+      <div class="row between">
+        <span class="bgg-mark">Powered by BGG</span>
+        <button class="btn big" type="submit">Let's play</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= 03 DASHBOARD ================= -->
+<section data-screen="dashboard" hidden>
+  <div class="screen-head">
+    <div class="stack">
+      <span class="label">Saturday, November 28</span>
+      <h1>Evening, Riley</h1>
+    </div>
+    <div class="row">
+      <a class="btn alt" href="#group">Join with a code</a>
+      <a class="btn alt" href="#group">New group</a>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack" style="gap:24px">
+      <section class="tile" aria-labelledby="turn-h">
+        <div class="tile-head">
+          <h2 id="turn-h" class="row" style="gap:8px"><svg class="icon icon-lg" style="fill:var(--red)"><use href="#i-meeple"/></svg>Your turn</h2>
+          <span class="chip">4 things need you</span>
+        </div>
+        <div class="turn-list">
+          <div class="turn">
+            <span class="pip-ico c-purple"><svg class="icon icon-lg"><use href="#i-mail"/></svg></span>
+            <div class="stack" style="gap:2px;min-width:0">
+              <h3>Morgan invited you to <em>Sunday Strategy</em></h3>
+              <p class="small muted">Group invite · 5 players · heavy euros, long afternoons</p>
+            </div>
+            <div class="actions"><button class="btn sm green">Accept</button><button class="btn sm alt">Decline</button></div>
+          </div>
+          <div class="turn">
+            <span class="pip-ico y c-yellow"><svg class="icon icon-lg"><use href="#i-cal"/></svg></span>
+            <div class="stack" style="gap:2px;min-width:0">
+              <h3>Which dates work for <em>December Game Night</em>?</h3>
+              <p class="small muted">Friday Crew · 3 dates proposed · <span class="deadline">Closes Wed, Dec 2 at 9:00 PM</span></p>
+            </div>
+            <div class="actions"><a class="btn sm" href="#event">Mark dates</a></div>
+          </div>
+          <div class="turn">
+            <span class="pip-ico c-blue"><svg class="icon icon-lg"><use href="#i-vote"/></svg></span>
+            <div class="stack" style="gap:2px;min-width:0">
+              <h3>Vote on the game for <em>Co-op Thursday</em></h3>
+              <p class="small muted">Board Game Book Club · 5 candidates, approval vote · <span class="deadline">Closes Wed, Dec 9 at noon</span></p>
+            </div>
+            <div class="actions"><a class="btn sm blue" href="#vote">Vote</a></div>
+          </div>
+          <div class="turn">
+            <span class="pip-ico c-green"><svg class="icon icon-lg"><use href="#i-people"/></svg></span>
+            <div class="stack" style="gap:2px;min-width:0">
+              <h3>Are you in for <em>Holiday Heavy Games</em>?</h3>
+              <p class="small muted">Board Game Book Club · Sat, Dec 12, 2:00 PM · Brass: Birmingham</p>
+            </div>
+            <div class="actions">
+              <div class="seg" role="group" aria-label="RSVP"><button aria-pressed="false">Going</button><button aria-pressed="false">Maybe</button><button aria-pressed="false">Can't</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile" aria-labelledby="up-h">
+        <div class="tile-head"><h2 id="up-h">Upcoming</h2><span class="small muted">Across all your groups</span></div>
+        <div>
+          <div class="event-row">
+            <div class="cal tbd"><div class="m">Dec</div><div class="d">?</div><div class="w">Polling</div></div>
+            <div class="body">
+              <a class="title" href="#event">December Game Night</a>
+              <div class="small muted">Friday Crew · Fri 4, Sat 5 or Sun 6 · You're hosting</div>
+              <div class="row" style="margin-top:6px;gap:6px"><span class="chip poll">Picking a date</span><span class="chip">Taking game suggestions</span></div>
+            </div>
+          </div>
+          <div class="event-row">
+            <div class="cal"><div class="m">Dec</div><div class="d">10</div><div class="w">Thu</div></div>
+            <div class="body">
+              <a class="title" href="#vote">Co-op Thursday</a>
+              <div class="small muted">Board Game Book Club · 7:00 PM · Priya's place</div>
+              <div class="row" style="margin-top:6px;gap:6px"><span class="chip sched">Scheduled</span><span class="chip vote">Voting open</span><span class="chip">You're going</span></div>
+            </div>
+          </div>
+          <div class="event-row">
+            <div class="cal"><div class="m">Dec</div><div class="d">12</div><div class="w">Sat</div></div>
+            <div class="body">
+              <span class="title">Holiday Heavy Games</span>
+              <div class="small muted">Board Game Book Club · 2:00 PM · Brass: Birmingham</div>
+              <div class="row" style="margin-top:6px;gap:6px"><span class="chip sched">Scheduled</span><span class="chip warn">RSVP needed</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack" style="gap:24px">
+      <section aria-labelledby="groups-h" class="stack" style="gap:14px">
+        <h2 id="groups-h">My groups</h2>
+        <a class="tile group-card" href="#group">
+          <div class="row between"><h3>Friday Crew</h3><span class="chip role">Owner</span></div>
+          <div class="toks"><span class="tok sm c-red">R</span><span class="tok sm c-blue">S</span><span class="tok sm y c-yellow">P</span><span class="tok sm c-green">J</span><span class="tok sm c-purple">M</span><span class="tok sm c-orange">C</span></div>
+          <p class="small muted">6 players · Next: December Game Night (date TBD)</p>
+        </a>
+        <div class="tile group-card">
+          <div class="row between"><h3>Board Game Book Club</h3><span class="chip role">Member</span></div>
+          <div class="toks"><span class="tok sm y c-yellow">P</span><span class="tok sm c-red">R</span><span class="tok sm c-green">T</span><span class="tok sm c-blue">A</span><span class="tok sm c-orange">L</span><span class="chip" style="margin-left:4px">+4</span></div>
+          <p class="small muted">9 players · Next: Co-op Thursday, Dec 10</p>
+        </div>
+        <div class="tile group-card">
+          <div class="row between"><h3>Family Table</h3><span class="chip role">Admin</span></div>
+          <div class="toks"><span class="tok sm c-red">R</span><span class="tok sm c-purple">D</span><span class="tok sm c-green">E</span><span class="tok sm c-orange">K</span></div>
+          <div class="row between"><p class="small muted">4 players · Nothing planned</p><a class="btn sm alt" href="#new-event">Plan one</a></div>
+        </div>
+      </section>
+
+      <section class="tile" aria-labelledby="res-h">
+        <div class="tile-head"><h2 id="res-h">Recent results</h2></div>
+        <div>
+          <div class="result-line"><div class="box sm" style="--c1:#2F8F83;--c2:#E3A63B">CAS</div><div class="small" style="min-width:0"><b>Sam won Cascadia</b> with <span class="mono">94</span><br><span class="muted">Friday Crew · Nov 20</span></div></div>
+          <div class="result-line"><div class="box sm" style="--c1:#6C4BB5;--c2:#E05A7A">J1</div><div class="small" style="min-width:0"><b>Just One: won</b> as a team, <span class="mono">11/13</span><br><span class="muted">Friday Crew · Nov 20</span></div></div>
+          <div class="result-line"><div class="box sm" style="--c1:#3D7FC2;--c2:#9BC25A">WS</div><div class="small" style="min-width:0"><b>Priya won Wingspan</b> with <span class="mono">87</span><br><span class="muted">Book Club · Nov 14</span></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 GROUP ================= -->
+<section data-screen="group" hidden>
+  <div class="screen-head">
+    <div class="stack">
+      <span class="label">Group · You're the owner</span>
+      <h1>Friday Crew</h1>
+      <p class="muted">Every other Friday, rotating houses. Medium-weight games, loud table talk.</p>
+    </div>
+    <div class="row">
+      <a class="btn alt" href="#log-play">Log a play</a>
+      <a class="btn" href="#new-event">New game night</a>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack" style="gap:24px">
+      <section class="tile">
+        <div class="tile-head"><h2>Game nights</h2><div class="seg" role="group" aria-label="Filter events"><button aria-pressed="true">Upcoming</button><button aria-pressed="false">Past</button></div></div>
+        <div class="event-row">
+          <div class="cal tbd"><div class="m">Dec</div><div class="d">?</div><div class="w">Polling</div></div>
+          <div class="body">
+            <a class="title" href="#event">December Game Night</a>
+            <div class="small muted">Hosted by you · 4 of 6 have marked dates</div>
+            <div class="row" style="margin-top:6px;gap:6px"><span class="chip poll">Picking a date</span><span class="chip">Taking game suggestions</span></div>
+          </div>
+        </div>
+        <div class="event-row">
+          <div class="cal"><div class="m">Dec</div><div class="d">18</div><div class="w">Fri</div></div>
+          <div class="body">
+            <span class="title">Holiday Party Games</span>
+            <div class="small muted">Hosted by Jordan · Draft, only Jordan can see the details</div>
+            <div class="row" style="margin-top:6px;gap:6px"><span class="chip">Draft</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head"><h2>Leaderboard</h2><span class="small muted">Competitive plays, last 12 months</span></div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>Player</th><th class="num">Plays</th><th class="num">Wins</th><th class="num">Win %</th><th>Best game</th></tr></thead>
+            <tbody>
+              <tr><td><span class="who"><span class="tok sm c-blue">S</span>Sam</span></td><td class="num">14</td><td class="num">6</td><td class="num">43%</td><td>Cascadia</td></tr>
+              <tr><td><span class="who"><span class="tok sm y c-yellow">P</span>Priya</span></td><td class="num">15</td><td class="num">5</td><td class="num">33%</td><td>Wingspan</td></tr>
+              <tr><td><span class="who"><span class="tok sm c-red">R</span>Riley (you)</span></td><td class="num">15</td><td class="num">4</td><td class="num">27%</td><td>Heat</td></tr>
+              <tr><td><span class="who"><span class="tok sm c-green">J</span>Jordan</span></td><td class="num">12</td><td class="num">3</td><td class="num">25%</td><td>7 Wonders</td></tr>
+              <tr><td><span class="who"><span class="tok sm c-purple">M</span>Morgan</span></td><td class="num">9</td><td class="num">2</td><td class="num">22%</td><td>Azul</td></tr>
+              <tr><td><span class="who"><span class="tok sm c-orange">C</span>Casey</span></td><td class="num">7</td><td class="num">1</td><td class="num">14%</td><td>Just One</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted" style="margin-top:10px">Co-op team record: <span class="mono">8–3</span>. Most played: Cascadia (<span class="mono">9</span>), Heat (<span class="mono">7</span>), Just One (<span class="mono">6</span>).</p>
+      </section>
+    </div>
+
+    <div class="stack" style="gap:24px">
+      <section class="tile">
+        <div class="tile-head"><h2>Players</h2><span class="chip">6</span></div>
+        <div class="stack" style="gap:10px">
+          <div class="row between"><span class="who"><span class="tok sm c-red">R</span>Riley <span class="muted small">@riley</span></span><span class="chip role">Owner</span></div>
+          <div class="row between"><span class="who"><span class="tok sm c-blue">S</span>Sam <span class="muted small">@samwise</span></span><span class="chip role">Admin</span></div>
+          <div class="row between"><span class="who"><span class="tok sm y c-yellow">P</span>Priya <span class="muted small">@priya_k</span></span><span class="chip role">Member</span></div>
+          <div class="row between"><span class="who"><span class="tok sm c-green">J</span>Jordan <span class="muted small">@jdawg</span></span><span class="chip role">Member</span></div>
+          <div class="row between"><span class="who"><span class="tok sm c-purple">M</span>Morgan <span class="muted small">@morgan</span></span><span class="chip role">Member</span></div>
+          <div class="row between"><span class="who"><span class="tok sm c-orange">C</span>Casey <span class="muted small">@casey.p</span></span><span class="chip role">Member</span></div>
+        </div>
+      </section>
+
+      <section class="tile stack" style="gap:16px">
+        <h2>Invite players</h2>
+        <div class="field">
+          <label for="g-invite">Add by username or email</label>
+          <div class="row" style="flex-wrap:nowrap"><input id="g-invite" type="text" placeholder="@username or exact email"><button class="btn sm">Invite</button></div>
+          <span class="hint">They'll see the invite on their dashboard and can accept or decline.</span>
+        </div>
+        <div class="stack" style="gap:8px">
+          <span class="lbl" style="font-weight:800">Join link</span>
+          <div class="row"><span class="join-code">TQ7-M4K</span><button class="btn sm alt" data-copy="https://gamenight.example.com/join/TQ7-M4K">Copy link</button></div>
+          <p class="small muted">gamenight.example.com/join/TQ7-M4K<br>Expires Fri, Dec 4 · used <span class="mono">3</span> of <span class="mono">10</span> times</p>
+          <div class="row"><button class="btn sm alt">New link</button><button class="btn sm alt" style="color:var(--red)">Revoke</button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 NEW EVENT ================= -->
+<section data-screen="new-event" hidden>
+  <div class="screen-head">
+    <div class="stack"><span class="label">Friday Crew</span><h1>New game night</h1></div>
+  </div>
+  <form class="stack" style="gap:24px;max-width:860px" onsubmit="event.preventDefault();location.hash='event'">
+    <section class="tile stack" style="gap:16px">
+      <h2>The basics</h2>
+      <div class="form-grid">
+        <div class="field"><label for="n-title">Title</label><input id="n-title" type="text" value="December Game Night"></div>
+        <div class="field"><label for="n-where">Where</label><input id="n-where" type="text" value="Sam's place"></div>
+      </div>
+      <div class="field"><label for="n-desc">Details</label><textarea id="n-desc">Bring snacks. Sam has the big table, so we can split into two games if everyone shows.</textarea></div>
+    </section>
+
+    <section class="tile stack" style="gap:16px">
+      <div class="row between"><h2>Propose dates</h2><span class="small muted">Times in America/Chicago</span></div>
+      <p class="small muted">Propose 2 or more dates and the group marks which work. Propose just one and people simply RSVP.</p>
+      <div class="stack" style="gap:10px">
+        <div class="date-opt"><div class="field"><label for="d1">Starts</label><input id="d1" type="datetime-local" value="2026-12-04T19:00"></div><div class="field"><label for="d1e">Ends (optional)</label><input id="d1e" type="datetime-local" value="2026-12-04T23:00"></div><button type="button" class="btn sm alt">Remove</button></div>
+        <div class="date-opt"><div class="field"><label for="d2">Starts</label><input id="d2" type="datetime-local" value="2026-12-05T18:30"></div><div class="field"><label for="d2e">Ends (optional)</label><input id="d2e" type="datetime-local"></div><button type="button" class="btn sm alt">Remove</button></div>
+        <div class="date-opt"><div class="field"><label for="d3">Starts</label><input id="d3" type="datetime-local" value="2026-12-06T14:00"></div><div class="field"><label for="d3e">Ends (optional)</label><input id="d3e" type="datetime-local"></div><button type="button" class="btn sm alt">Remove</button></div>
+      </div>
+      <div class="row between"><button type="button" class="btn sm alt">+ Add a date</button>
+        <div class="field" style="flex:0 1 280px"><label for="n-dl">Availability closes</label><input id="n-dl" type="datetime-local" value="2026-12-02T21:00"></div></div>
+    </section>
+
+    <section class="tile stack" style="gap:14px">
+      <div class="row between"><h2>Who's invited</h2><label class="check" style="border:0;padding:0"><input type="checkbox" checked> Everyone in Friday Crew</label></div>
+      <div class="check-list">
+        <label class="check"><input type="checkbox" checked disabled> <span class="tok sm c-red">R</span>Riley (host)</label>
+        <label class="check"><input type="checkbox" checked> <span class="tok sm c-blue">S</span>Sam</label>
+        <label class="check"><input type="checkbox" checked> <span class="tok sm y c-yellow">P</span>Priya</label>
+        <label class="check"><input type="checkbox" checked> <span class="tok sm c-green">J</span>Jordan</label>
+        <label class="check"><input type="checkbox" checked> <span class="tok sm c-purple">M</span>Morgan</label>
+        <label class="check"><input type="checkbox" checked> <span class="tok sm c-orange">C</span>Casey</label>
+      </div>
+    </section>
+
+    <section class="tile stack" style="gap:16px">
+      <h2>Choosing the game</h2>
+      <div class="choice-cards" role="radiogroup" aria-label="Game mode">
+        <label class="choice"><input type="radio" name="mode"><span class="face"><strong>One game</strong><span class="small muted">You pick the game. No vote.</span></span></label>
+        <label class="choice"><input type="radio" name="mode"><span class="face"><strong>My shortlist</strong><span class="small muted">You offer a few games and everyone votes.</span></span></label>
+        <label class="choice"><input type="radio" name="mode" checked><span class="face"><strong>Open suggestions</strong><span class="small muted">Anyone can suggest games, then everyone votes.</span></span></label>
+      </div>
+      <div class="field">
+        <span class="lbl">How do we vote?</span>
+        <div class="choice-cards" role="radiogroup" aria-label="Vote method">
+          <label class="choice"><input type="radio" name="vm" checked><span class="face"><strong>Thumbs up</strong><span class="small muted">Approval: tick every game you'd play. Most ticks wins.</span></span></label>
+          <label class="choice"><input type="radio" name="vm"><span class="face"><strong>Ranked</strong><span class="small muted">Put games in order. Scored with Borda points.</span></span></label>
+          <label class="choice"><input type="radio" name="vm"><span class="face"><strong>Star rating</strong><span class="small muted">Rate each game 0–5. Highest total wins.</span></span></label>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="n-sdl">Suggestions close</label><input id="n-sdl" type="datetime-local" value="2026-12-02T21:00"></div>
+        <div class="field"><label for="n-vdl">Voting closes</label><input id="n-vdl" type="datetime-local" value="2026-12-04T12:00"></div>
+      </div>
+      <label class="check" style="width:max-content;max-width:100%"><input type="checkbox"> Show results while voting is open</label>
+    </section>
+
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt">Save draft</button><button type="submit" class="btn big">Send to the group</button></div>
+  </form>
+</section>
+
+<!-- ================= 06 EVENT ================= -->
+<section data-screen="event" hidden>
+  <div class="screen-head">
+    <div class="stack">
+      <span class="label">Friday Crew · Hosted by you</span>
+      <h1>December Game Night</h1>
+      <div class="row small muted" style="gap:14px">
+        <span class="row" style="gap:4px"><svg class="icon"><use href="#i-pin"/></svg>Sam's place</span>
+        <span class="row" style="gap:4px"><svg class="icon"><use href="#i-people"/></svg>6 invited</span>
+        <span class="chip poll">Picking a date</span>
+      </div>
+    </div>
+    <div class="row"><button class="btn alt">Edit</button><button class="btn alt" style="color:var(--red)">Cancel night</button></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack" style="gap:24px">
+      <section class="tile">
+        <div class="tile-head">
+          <h2>When can everyone play?</h2>
+          <span class="small deadline">Closes Wed, Dec 2 at 9:00 PM</span>
+        </div>
+        <div class="scroll-x">
+          <table class="matrix" id="matrix">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th class="opt"><span class="when">Fri, Dec 4</span>7:00 PM</th>
+                <th class="opt best"><span class="when">Sat, Dec 5</span>6:30 PM · Best fit</th>
+                <th class="opt"><span class="when">Sun, Dec 6</span>2:00 PM</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="me"><td><span class="who"><span class="tok sm c-red">R</span>You</span></td>
+                <td class="cell"><button class="av" data-v="yes" aria-label="Fri: yes">✓</button></td>
+                <td class="cell"><button class="av" data-v="yes" aria-label="Sat: yes">✓</button></td>
+                <td class="cell"><button class="av" data-v="if_needed" aria-label="Sun: if needed">~</button></td></tr>
+              <tr><td><span class="who"><span class="tok sm c-blue">S</span>Sam</span></td>
+                <td class="cell"><span class="av" data-v="no">✕</span></td><td class="cell"><span class="av" data-v="yes">✓</span></td><td class="cell"><span class="av" data-v="yes">✓</span></td></tr>
+              <tr><td><span class="who"><span class="tok sm y c-yellow">P</span>Priya</span></td>
+                <td class="cell"><span class="av" data-v="yes">✓</span></td><td class="cell"><span class="av" data-v="yes">✓</span></td><td class="cell"><span class="av" data-v="no">✕</span></td></tr>
+              <tr><td><span class="who"><span class="tok sm c-green">J</span>Jordan</span></td>
+                <td class="cell"><span class="av" data-v="if_needed">~</span></td><td class="cell"><span class="av" data-v="yes">✓</span></td><td class="cell"><span class="av" data-v="if_needed">~</span></td></tr>
+              <tr><td><span class="who"><span class="tok sm c-purple">M</span>Morgan</span></td>
+                <td class="cell"><span class="av" data-v="">?</span></td><td class="cell"><span class="av" data-v="">?</span></td><td class="cell"><span class="av" data-v="">?</span></td></tr>
+              <tr><td><span class="who"><span class="tok sm c-orange">C</span>Casey</span></td>
+                <td class="cell"><span class="av" data-v="">?</span></td><td class="cell"><span class="av" data-v="">?</span></td><td class="cell"><span class="av" data-v="">?</span></td></tr>
+            </tbody>
+            <tfoot><tr><td style="text-align:left" class="label">Yes / if needed</td><td data-total="1"></td><td data-total="2"></td><td data-total="3"></td></tr></tfoot>
+          </table>
+        </div>
+        <div class="row between" style="margin-top:14px">
+          <div class="legend"><span><i class="av" data-v="yes">✓</i>Yes</span><span><i class="av" data-v="if_needed">~</i>If needed</span><span><i class="av" data-v="no">✕</i>No</span><span><i class="av" data-v="">?</i>No answer</span></div>
+          <span class="small muted">Tap your row to change your answers</span>
+        </div>
+      </section>
+
+      <section class="tile stack" style="gap:12px">
+        <div class="row between"><h2>Lock it in</h2><span class="chip">Host only</span></div>
+        <p class="muted">Saturday has the most yeses and nobody said no. Morgan and Casey haven't answered yet.</p>
+        <div class="row">
+          <label class="field" style="flex:1 1 220px"><span class="lbl">Final date</span>
+            <select id="e-final"><option>Sat, Dec 5 · 6:30 PM (4 yes, 0 no)</option><option>Fri, Dec 4 · 7:00 PM (2 yes, 1 no)</option><option>Sun, Dec 6 · 2:00 PM (1 yes, 1 no)</option></select></label>
+          <button class="btn green" style="align-self:flex-end">Confirm date</button>
+        </div>
+        <p class="small muted">Everyone gets a notification. Yes answers become "Going", if-needed becomes "Maybe", and people can change their RSVP.</p>
+      </section>
+    </div>
+
+    <div class="stack" style="gap:24px">
+      <section class="tile stack" style="gap:14px">
+        <div class="row between"><h2>What are we playing?</h2></div>
+        <div class="row" style="gap:6px"><span class="chip">Open suggestions</span><span class="chip">Thumbs-up vote</span></div>
+        <p class="small muted">Suggestions close Wed, Dec 2 at 9:00 PM. Voting opens right after and closes Fri at noon.</p>
+        <div class="stack" style="gap:10px">
+          <div class="row" style="flex-wrap:nowrap"><div class="box sm" style="--c1:#C8402F;--c2:#F2B53A">HEAT</div><div style="min-width:0"><b>Heat: Pedal to the Metal</b><div class="small muted">Suggested by Sam</div></div></div>
+          <div class="row" style="flex-wrap:nowrap"><div class="box sm" style="--c1:#3D7FC2;--c2:#9BC25A">WS</div><div style="min-width:0"><b>Wingspan</b><div class="small muted">Suggested by Priya</div></div></div>
+          <div class="row" style="flex-wrap:nowrap"><div class="box sm" style="--c1:#8C5A2B;--c2:#D7A54A">7W</div><div style="min-width:0"><b>7 Wonders</b><div class="small muted">Suggested by Jordan</div></div></div>
+          <div class="row" style="flex-wrap:nowrap"><div class="box sm" style="--c1:#6C4BB5;--c2:#E05A7A">J1</div><div style="min-width:0"><b>Just One</b><div class="small muted">Suggested by you</div></div></div>
+        </div>
+        <a class="btn" href="#library">Suggest from the combined library</a>
+      </section>
+
+      <section class="tile stack" style="gap:10px">
+        <h2>Responses</h2>
+        <div class="row between small"><span>Marked dates</span><b class="mono">4 / 6</b></div>
+        <div class="row between small"><span>Suggested a game</span><b class="mono">4 / 6</b></div>
+        <p class="small muted">Waiting on Morgan and Casey. It's on their dashboards as their turn.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 LIBRARY ================= -->
+<section data-screen="library" hidden>
+  <div class="screen-head">
+    <div class="stack">
+      <span class="label">December Game Night · Combined library</span>
+      <h1>Every game at the table</h1>
+      <p class="muted">214 games from 6 players' collections, plus everyone's Top 10 and Want to Play lists.</p>
+    </div>
+  </div>
+
+  <section class="tile" style="margin-bottom:24px">
+    <div class="row" style="gap:22px;align-items:flex-end">
+      <div class="filter-group"><span class="label">Players</span>
+        <div class="seg" role="group" aria-label="Players"><button aria-pressed="false">3</button><button aria-pressed="false">4</button><button aria-pressed="true">5</button><button aria-pressed="false">6</button></div></div>
+      <div class="filter-group"><span class="label">Play time</span>
+        <div class="seg" role="group" aria-label="Play time"><button aria-pressed="false">≤ 45m</button><button aria-pressed="true">≤ 90m</button><button aria-pressed="false">≤ 2h</button><button aria-pressed="false">Any</button></div></div>
+      <div class="filter-group"><span class="label">Sort by</span>
+        <select id="l-sort" style="width:auto"><option>Most wanted</option><option>Not played lately</option><option>Best player-count fit</option><option>Name</option></select></div>
+      <div class="field" style="flex:1 1 200px"><label class="label" for="l-q">Search</label><input id="l-q" type="text" placeholder="Search the library"></div>
+    </div>
+    <p class="small muted" style="margin-top:12px">5 players: the number of yes answers for Saturday, the current best date. 38 games match.</p>
+  </section>
+
+  <section class="tile">
+    <div class="game-row">
+      <div class="box" style="--c1:#C8402F;--c2:#F2B53A">HEAT</div>
+      <div style="min-width:0">
+        <h3>Heat: Pedal to the Metal <span class="muted small">(2022)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>1–6</span><span><svg class="icon"><use href="#i-clock"/></svg>30–60 min</span><span><svg class="icon"><use href="#i-weight"/></svg>2.2 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-blue"><use href="#i-meeple"/></svg><svg class="meeple c-red"><use href="#i-meeple"/></svg></span> Sam, you</span></div>
+        <div class="signals"><span class="sig top">★ Top 10 for 2 (Sam #2, you #2)</span><span class="sig want">On 3 Want to Play lists</span><span class="sig">Last played Oct 30</span></div>
+      </div>
+      <button class="toggle" aria-pressed="true">Suggested</button>
+    </div>
+    <div class="game-row">
+      <div class="box" style="--c1:#B5482F;--c2:#E7C37A">TM</div>
+      <div style="min-width:0">
+        <h3>Terraforming Mars <span class="muted small">(2016)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>1–5</span><span><svg class="icon"><use href="#i-clock"/></svg>120 min</span><span><svg class="icon"><use href="#i-weight"/></svg>3.3 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-green"><use href="#i-meeple"/></svg></span> Jordan</span></div>
+        <div class="signals"><span class="sig top">★ Top 10 for 2 (Jordan #1, Morgan #6)</span><span class="sig want">On 1 Want to Play list</span><span class="sig">Never played by this group</span><span class="chip warn">Over 90 min</span></div>
+      </div>
+      <button class="toggle" aria-pressed="false">+ Suggest</button>
+    </div>
+    <div class="game-row">
+      <div class="box" style="--c1:#3D7FC2;--c2:#9BC25A">WS</div>
+      <div style="min-width:0">
+        <h3>Wingspan <span class="muted small">(2019)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>1–5</span><span><svg class="icon"><use href="#i-clock"/></svg>40–70 min</span><span><svg class="icon"><use href="#i-weight"/></svg>2.5 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-yellow"><use href="#i-meeple"/></svg><svg class="meeple c-purple"><use href="#i-meeple"/></svg></span> Priya, Morgan</span></div>
+        <div class="signals"><span class="sig top">★ Top 10 for 1 (Priya #1)</span><span class="sig want">On 2 Want to Play lists</span><span class="sig">Last played Nov 6</span></div>
+      </div>
+      <span class="small muted" style="font-weight:700">Suggested by Priya</span>
+    </div>
+    <div class="game-row">
+      <div class="box" style="--c1:#8C5A2B;--c2:#D7A54A">7W</div>
+      <div style="min-width:0">
+        <h3>7 Wonders <span class="muted small">(2010)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>3–7</span><span><svg class="icon"><use href="#i-clock"/></svg>30 min</span><span><svg class="icon"><use href="#i-weight"/></svg>2.3 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-green"><use href="#i-meeple"/></svg><svg class="meeple c-orange"><use href="#i-meeple"/></svg></span> Jordan, Casey</span></div>
+        <div class="signals"><span class="sig want">On 1 Want to Play list</span><span class="sig">Last played Sep 12</span></div>
+      </div>
+      <span class="small muted" style="font-weight:700">Suggested by Jordan</span>
+    </div>
+    <div class="game-row">
+      <div class="box" style="--c1:#2E6E9E;--c2:#D9483B">TTR</div>
+      <div style="min-width:0">
+        <h3>Ticket to Ride <span class="muted small">(2004)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>2–5</span><span><svg class="icon"><use href="#i-clock"/></svg>30–60 min</span><span><svg class="icon"><use href="#i-weight"/></svg>1.8 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-red"><use href="#i-meeple"/></svg><svg class="meeple c-yellow"><use href="#i-meeple"/></svg><svg class="meeple c-orange"><use href="#i-meeple"/></svg></span> you, Priya, Casey</span></div>
+        <div class="signals"><span class="sig">Played 4 times · last Aug 22</span></div>
+      </div>
+      <button class="toggle" aria-pressed="false">+ Suggest</button>
+    </div>
+    <div class="game-row">
+      <div class="box" style="--c1:#6C4BB5;--c2:#E05A7A">J1</div>
+      <div style="min-width:0">
+        <h3>Just One <span class="muted small">(2018)</span></h3>
+        <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>3–7</span><span><svg class="icon"><use href="#i-clock"/></svg>20 min</span><span><svg class="icon"><use href="#i-weight"/></svg>1.0 / 5</span>
+          <span>Owned by <span class="meeples"><svg class="meeple c-orange"><use href="#i-meeple"/></svg></span> Casey</span></div>
+        <div class="signals"><span class="sig">Co-op</span><span class="sig">Last played Nov 20</span></div>
+      </div>
+      <span class="small muted" style="font-weight:700">Suggested by you</span>
+    </div>
+    <p class="row between small muted" style="margin-top:12px"><span>Showing 6 of 38</span><span class="bgg-mark">Game data powered by BGG</span></p>
+  </section>
+</section>
+
+<!-- ================= 08 VOTE ================= -->
+<section data-screen="vote" hidden>
+  <div class="screen-head">
+    <div class="stack">
+      <span class="label">Board Game Book Club · Thu, Dec 10, 7:00 PM</span>
+      <h1>Co-op Thursday: pick the game</h1>
+      <p class="muted">5 people are going. Results stay hidden until voting closes <b>Wed, Dec 9 at noon</b>.</p>
+    </div>
+    <div class="filter-group">
+      <span class="label">Mockup only: preview each vote method</span>
+      <div class="seg" role="group" aria-label="Vote method preview" id="vm-tabs">
+        <button aria-pressed="true" data-vm="approval">Thumbs up</button><button aria-pressed="false" data-vm="ranked">Ranked</button><button aria-pressed="false" data-vm="scored">Stars</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval -->
+  <section class="tile" data-vm-panel="approval">
+    <div class="tile-head"><h2>Tick every game you'd happily play</h2><span class="chip" id="approve-count">2 picked</span></div>
+    <div>
+      <div class="game-row">
+        <div class="box" style="--c1:#2D5E3E;--c2:#D9A441">SI</div>
+        <div style="min-width:0"><h3>Spirit Island</h3>
+          <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>1–4</span><span><svg class="icon"><use href="#i-clock"/></svg>90–120 min</span><span>Suggested by Tomás</span></div>
+          <div class="signals"><span class="chip warn">Max 4 players, 5 going</span><span class="sig top">★ In 3 Top 10s</span></div></div>
+        <button class="toggle approve" aria-pressed="false">I'd play this</button>
+      </div>
+      <div class="game-row">
+        <div class="box" style="--c1:#1F4E79;--c2:#5FB3B3">CREW</div>
+        <div style="min-width:0"><h3>The Crew: Mission Deep Sea</h3>
+          <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>2–5</span><span><svg class="icon"><use href="#i-clock"/></svg>20 min</span><span>Suggested by Priya</span></div>
+          <div class="signals"><span class="sig want">On 2 Want to Play lists</span></div></div>
+        <button class="toggle approve" aria-pressed="true">I'd play this</button>
+      </div>
+      <div class="game-row">
+        <div class="box" style="--c1:#5B3A8C;--c2:#C9A0DC">MYS</div>
+        <div style="min-width:0"><h3>Mysterium</h3>
+          <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>2–7</span><span><svg class="icon"><use href="#i-clock"/></svg>42 min</span><span>Suggested by Alex</span></div>
+          <div class="signals"><span class="sig">Never played by this group</span></div></div>
+        <button class="toggle approve" aria-pressed="true">I'd play this</button>
+      </div>
+      <div class="game-row">
+        <div class="box" style="--c1:#B23A3A;--c2:#3A7DB2">PAN</div>
+        <div style="min-width:0"><h3>Pandemic</h3>
+          <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>2–4</span><span><svg class="icon"><use href="#i-clock"/></svg>45 min</span><span>Suggested by Lena</span></div>
+          <div class="signals"><span class="chip warn">Max 4 players, 5 going</span></div></div>
+        <button class="toggle approve" aria-pressed="false">I'd play this</button>
+      </div>
+      <div class="game-row">
+        <div class="box" style="--c1:#E0A23A;--c2:#2B2B2B">HAN</div>
+        <div style="min-width:0"><h3>Hanabi</h3>
+          <div class="facts"><span><svg class="icon"><use href="#i-people"/></svg>2–5</span><span><svg class="icon"><use href="#i-clock"/></svg>25 min</span><span>Suggested by you</span></div></div>
+        <button class="toggle approve" aria-pressed="false">I'd play this</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ranked -->
+  <section class="tile" data-vm-panel="ranked" hidden>
+    <div class="tile-head"><h2>Put them in order</h2><span class="small muted">1st gets 4 points, 5th gets 0 (Borda count)</span></div>
+    <ol class="rank-list" id="rank-list">
+      <li><span class="rank-num">1</span><div class="box sm" style="--c1:#5B3A8C;--c2:#C9A0DC">MYS</div><b>Mysterium</b><div class="updown"><button aria-label="Move up">▲</button><button aria-label="Move down">▼</button></div></li>
+      <li><span class="rank-num">2</span><div class="box sm" style="--c1:#1F4E79;--c2:#5FB3B3">CREW</div><b>The Crew: Mission Deep Sea</b><div class="updown"><button aria-label="Move up">▲</button><button aria-label="Move down">▼</button></div></li>
+      <li><span class="rank-num">3</span><div class="box sm" style="--c1:#E0A23A;--c2:#2B2B2B">HAN</div><b>Hanabi</b><div class="updown"><button aria-label="Move up">▲</button><button aria-label="Move down">▼</button></div></li>
+      <li><span class="rank-num">4</span><div class="box sm" style="--c1:#2D5E3E;--c2:#D9A441">SI</div><b>Spirit Island</b><div class="updown"><button aria-label="Move up">▲</button><button aria-label="Move down">▼</button></div></li>
+      <li><span class="rank-num">5</span><div class="box sm" style="--c1:#B23A3A;--c2:#3A7DB2">PAN</div><b>Pandemic</b><div class="updown"><button aria-label="Move up">▲</button><button aria-label="Move down">▼</button></div></li>
+    </ol>
+  </section>
+
+  <!-- Scored -->
+  <section class="tile" data-vm-panel="scored" hidden>
+    <div class="tile-head"><h2>Rate each game</h2><span class="small muted">0 to 5 stars · highest total wins</span></div>
+    <div class="stack" style="gap:0">
+      <div class="game-row"><div class="box sm" style="--c1:#2D5E3E;--c2:#D9A441">SI</div><b>Spirit Island</b><div class="pips" data-score="4"></div></div>
+      <div class="game-row"><div class="box sm" style="--c1:#1F4E79;--c2:#5FB3B3">CREW</div><b>The Crew: Mission Deep Sea</b><div class="pips" data-score="5"></div></div>
+      <div class="game-row"><div class="box sm" style="--c1:#5B3A8C;--c2:#C9A0DC">MYS</div><b>Mysterium</b><div class="pips" data-score="3"></div></div>
+      <div class="game-row"><div class="box sm" style="--c1:#B23A3A;--c2:#3A7DB2">PAN</div><b>Pandemic</b><div class="pips" data-score="1"></div></div>
+      <div class="game-row"><div class="box sm" style="--c1:#E0A23A;--c2:#2B2B2B">HAN</div><b>Hanabi</b><div class="pips" data-score="0"></div></div>
+    </div>
+  </section>
+
+  <div class="row between" style="margin-top:20px">
+    <span class="small muted">3 of 5 have voted. You can change your ballot until voting closes.</span>
+    <button class="btn big blue">Save my vote</button>
+  </div>
+</section>
+
+<!-- ================= 09 LOG A PLAY ================= -->
+<section data-screen="log-play" hidden>
+  <div class="screen-head">
+    <div class="stack"><span class="label">Friday Crew · December Game Night</span><h1>Log a play</h1></div>
+  </div>
+  <form class="stack" style="gap:24px;max-width:900px" onsubmit="event.preventDefault();location.hash='group'">
+    <section class="tile stack" style="gap:16px">
+      <div class="row" style="flex-wrap:nowrap;gap:14px">
+        <div class="box" style="--c1:#C8402F;--c2:#F2B53A">HEAT</div>
+        <div class="field" style="flex:1"><label for="p-game">Game</label><select id="p-game"><option>Heat: Pedal to the Metal</option><option>Wingspan</option><option>7 Wonders</option><option>Just One</option></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="p-date">Played on</label><input id="p-date" type="date" value="2026-12-05"></div>
+        <div class="field"><label for="p-dur">Length (minutes)</label><input id="p-dur" type="number" value="55"></div>
+        <div class="field"><span class="lbl">Type</span><div class="seg" role="group" aria-label="Play type"><button type="button" aria-pressed="true">Competitive</button><button type="button" aria-pressed="false">Co-op</button></div></div>
+      </div>
+    </section>
+
+    <section class="tile">
+      <div class="tile-head"><h2>Who played</h2><div class="row"><button type="button" class="btn sm alt">+ Player</button><button type="button" class="btn sm alt">+ Guest</button></div></div>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Player</th><th>Team</th><th class="num">Score</th><th class="num">Place</th><th>Won</th></tr></thead>
+          <tbody>
+            <tr><td><span class="who"><span class="tok sm c-red">R</span>Riley (you)</span></td><td><input type="text" placeholder="—" style="width:90px" aria-label="Riley team"></td><td class="num"><input class="score-in" type="number" value="48" aria-label="Riley score"></td><td class="num"><input class="pos-in" type="number" value="1" aria-label="Riley place"></td><td><button type="button" class="trophy" aria-pressed="true" aria-label="Riley won"><svg class="icon"><use href="#i-trophy"/></svg></button></td></tr>
+            <tr><td><span class="who"><span class="tok sm c-blue">S</span>Sam</span></td><td><input type="text" placeholder="—" style="width:90px" aria-label="Sam team"></td><td class="num"><input class="score-in" type="number" value="41" aria-label="Sam score"></td><td class="num"><input class="pos-in" type="number" value="2" aria-label="Sam place"></td><td><button type="button" class="trophy" aria-pressed="false" aria-label="Sam won"><svg class="icon"><use href="#i-trophy"/></svg></button></td></tr>
+            <tr><td><span class="who"><span class="tok sm y c-yellow">P</span>Priya</span></td><td><input type="text" placeholder="—" style="width:90px" aria-label="Priya team"></td><td class="num"><input class="score-in" type="number" value="36" aria-label="Priya score"></td><td class="num"><input class="pos-in" type="number" value="3" aria-label="Priya place"></td><td><button type="button" class="trophy" aria-pressed="false" aria-label="Priya won"><svg class="icon"><use href="#i-trophy"/></svg></button></td></tr>
+            <tr><td><span class="who"><span class="tok sm c-green">J</span>Jordan</span></td><td><input type="text" placeholder="—" style="width:90px" aria-label="Jordan team"></td><td class="num"><input class="score-in" type="number" value="30" aria-label="Jordan score"></td><td class="num"><input class="pos-in" type="number" value="4" aria-label="Jordan place"></td><td><button type="button" class="trophy" aria-pressed="false" aria-label="Jordan won"><svg class="icon"><use href="#i-trophy"/></svg></button></td></tr>
+            <tr><td><span class="who"><span class="tok sm" style="--c:var(--card-2);color:var(--ink)">D</span>Dana <span class="chip">Guest</span></span></td><td><input type="text" placeholder="—" style="width:90px" aria-label="Dana team"></td><td class="num"><input class="score-in" type="number" value="22" aria-label="Dana score"></td><td class="num"><input class="pos-in" type="number" value="5" aria-label="Dana place"></td><td><button type="button" class="trophy" aria-pressed="false" aria-label="Dana won"><svg class="icon"><use href="#i-trophy"/></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tile stack" style="gap:14px">
+      <div class="field"><label for="p-notes">Notes</label><textarea id="p-notes">USA map. Sam spun out on the last corner of lap 3, which was very funny.</textarea></div>
+      <label class="check" style="width:max-content;max-width:100%"><input type="checkbox"> Also log this play on my BGG account <span class="chip exp">Experimental</span></label>
+    </section>
+
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt">Save &amp; log another</button><button type="submit" class="btn big">Save play</button></div>
+  </form>
+</section>
+
+<!-- ================= 10 PROFILE ================= -->
+<section data-screen="profile" hidden>
+  <div class="screen-head">
+    <div class="row" style="gap:16px">
+      <span class="tok c-red" style="width:72px;height:72px;font-size:32px">R</span>
+      <div class="stack" style="gap:4px"><span class="label">@riley · America/Chicago</span><h1>Riley Chen</h1></div>
+    </div>
+    <button class="btn alt">Edit profile</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack" style="gap:24px">
+      <section class="tile">
+        <div class="tile-head"><h2>My Top 10</h2><button class="btn sm alt">Edit order</button></div>
+        <ol class="top10">
+          <li><span class="r">1</span><div class="box sm" style="--c1:#7A4A2A;--c2:#C9902F">BRS</div><b>Brass: Birmingham</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">2</span><div class="box sm" style="--c1:#C8402F;--c2:#F2B53A">HEAT</div><b>Heat: Pedal to the Metal</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">3</span><div class="box sm" style="--c1:#2D5E3E;--c2:#D9A441">SI</div><b>Spirit Island</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">4</span><div class="box sm" style="--c1:#2F8F83;--c2:#E3A63B">CAS</div><b>Cascadia</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">5</span><div class="box sm" style="--c1:#3D7FC2;--c2:#9BC25A">WS</div><b>Wingspan</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">6</span><div class="box sm" style="--c1:#D9772B;--c2:#4D7A3A">ROOT</div><b>Root</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">7</span><div class="box sm" style="--c1:#2F6E4F;--c2:#E6C35C">ARK</div><b>Ark Nova</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">8</span><div class="box sm" style="--c1:#1F4E79;--c2:#5FB3B3">CREW</div><b>The Crew: Mission Deep Sea</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">9</span><div class="box sm" style="--c1:#2A5CAA;--c2:#E8B04A">AZUL</div><b>Azul</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+          <li><span class="r">10</span><div class="box sm" style="--c1:#4E7A3A;--c2:#C9773B">EVR</div><b>Everdell</b><span class="grip" aria-hidden="true">⋮⋮</span></li>
+        </ol>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head"><h2>Want to play</h2><span class="small muted">6 of 25</span></div>
+        <div class="row" style="gap:8px">
+          <span class="chip" style="font-size:13px;padding:4px 12px">Sky Team</span>
+          <span class="chip" style="font-size:13px;padding:4px 12px">Arcs</span>
+          <span class="chip" style="font-size:13px;padding:4px 12px">Dune: Imperium – Uprising</span>
+          <span class="chip" style="font-size:13px;padding:4px 12px">Earth</span>
+          <span class="chip" style="font-size:13px;padding:4px 12px">Harmonies</span>
+          <span class="chip" style="font-size:13px;padding:4px 12px">SETI</span>
+          <button class="btn sm alt">+ Add game</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack" style="gap:24px">
+      <section class="tile stack" style="gap:16px">
+        <div class="row between"><h2>BoardGameGeek</h2><span class="bgg-mark">Powered by BGG</span></div>
+        <div class="field"><label for="pr-bgg">BGG username</label><input id="pr-bgg" type="text" value="riley_plays">
+          <span class="hint">Changing this starts a new import right away.</span></div>
+        <div class="notice stack" style="gap:6px">
+          <div class="row between"><b>Last import</b><span class="chip sched">Succeeded</span></div>
+          <span class="small">Today, 8:14 PM · <span class="mono">142</span> owned games · <span class="mono">3</span> added, <span class="mono">1</span> removed</span>
+        </div>
+        <div class="stack" style="gap:8px">
+          <div class="row between"><b>Imports left today</b><div class="quota" aria-label="2 of 3 imports left"><i class="used"></i><i></i><i></i></div></div>
+          <span class="small muted">You can import 3 times in any 24 hours. Imports that fail because BGG is down don't count. Nothing imports on its own.</span>
+        </div>
+        <button class="btn">Import from BGG now</button>
+      </section>
+
+      <section class="tile stack" style="gap:14px">
+        <h2>When I import, also bring in…</h2>
+        <div class="field"><label for="pr-top">My BGG Top 10</label>
+          <select id="pr-top"><option>Replace my Top 10</option><option>Merge into my Top 10 (I'll review)</option><option>Don't import</option></select></div>
+        <div class="field"><label for="pr-hot">My BGG Hot 10</label>
+          <select id="pr-hot"><option>Don't import</option><option>Replace my Want to Play list</option><option selected>Add to my Want to Play list</option></select></div>
+      </section>
+
+      <section class="tile stack" style="gap:8px">
+        <div class="row between"><h2>Collection</h2><span class="chip">142 games</span></div>
+        <p class="small muted">138 from BGG, 4 added by hand. Games you add by hand stay even if they're not on BGG.</p>
+        <a class="btn alt sm" href="#library" style="align-self:flex-start">Browse collection</a>
+      </section>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function () {
+  const screens = Array.from(document.querySelectorAll('[data-screen]'));
+  const signedOut = ['sign-in', 'welcome'];
+  function show() {
+    const id = (location.hash || '#dashboard').slice(1);
+    const target = screens.find(s => s.dataset.screen === id) || screens.find(s => s.dataset.screen === 'dashboard');
+    const name = target.dataset.screen;
+    screens.forEach(s => { s.hidden = s !== target; });
+    document.body.classList.toggle('signed-out', signedOut.includes(name));
+    document.querySelectorAll('[data-nav]').forEach(a => {
+      const href = a.getAttribute('href').slice(1);
+      const on = href === name || (a.closest('.nav') && name === 'event' && href === 'group');
+      a.classList.toggle('on', on);
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', show);
+  show();
+
+  // Availability matrix: tap your own row to cycle answers; totals recompute.
+  const glyph = { '': '?', yes: '✓', if_needed: '~', no: '✕' };
+  const order = ['yes', 'if_needed', 'no', ''];
+  const matrix = document.getElementById('matrix');
+  function totals() {
+    matrix.querySelectorAll('[data-total]').forEach(td => {
+      const col = Number(td.dataset.total);
+      let y = 0, m = 0;
+      matrix.querySelectorAll('tbody tr').forEach(tr => {
+        const v = tr.children[col].querySelector('.av').dataset.v;
+        if (v === 'yes') y++; else if (v === 'if_needed') m++;
+      });
+      td.textContent = y + ' / ' + m;
+    });
+  }
+  matrix.querySelectorAll('button.av').forEach(b => b.addEventListener('click', () => {
+    const next = order[(order.indexOf(b.dataset.v) + 1) % order.length];
+    b.dataset.v = next; b.textContent = glyph[next]; totals();
+  }));
+  totals();
+
+  // Segmented controls: single choice per group (except vote-method tabs, handled below).
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', String(o === btn)));
+      if (btn.dataset.vm) {
+        document.querySelectorAll('[data-vm-panel]').forEach(p => { p.hidden = p.dataset.vmPanel !== btn.dataset.vm; });
+      }
+    }));
+  });
+
+  // Approval toggles.
+  const approveCount = document.getElementById('approve-count');
+  function countApprovals() {
+    const n = document.querySelectorAll('.approve[aria-pressed="true"]').length;
+    approveCount.textContent = n + ' picked';
+  }
+  document.querySelectorAll('.approve').forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); countApprovals();
+  }));
+
+  // Library suggest toggles.
+  document.querySelectorAll('[data-screen="library"] .toggle').forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Suggested' : '+ Suggest';
+  }));
+
+  // Ranked list up/down.
+  const rankList = document.getElementById('rank-list');
+  function renumber() { rankList.querySelectorAll('.rank-num').forEach((n, i) => { n.textContent = i + 1; }); }
+  rankList.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const li = btn.closest('li');
+    if (btn.getAttribute('aria-label') === 'Move up' && li.previousElementSibling) rankList.insertBefore(li, li.previousElementSibling);
+    if (btn.getAttribute('aria-label') === 'Move down' && li.nextElementSibling) rankList.insertBefore(li.nextElementSibling, li);
+    renumber(); btn.focus();
+  });
+
+  // Star ratings.
+  document.querySelectorAll('.pips').forEach(p => {
+    function paint(v) { p.dataset.score = v; p.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i < v)); }
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-label', i + ' star' + (i > 1 ? 's' : ''));
+      b.innerHTML = '<svg><use href="#i-star"/></svg>';
+      b.addEventListener('click', () => paint(Number(p.dataset.score) === i ? i - 1 : i));
+      p.appendChild(b);
+    }
+    paint(Number(p.dataset.score));
+  });
+
+  // Winner trophies.
+  document.querySelectorAll('.trophy').forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  }));
+
+  // Copy join link.
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const done = () => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1500); };
+    try { navigator.clipboard.writeText(b.dataset.copy).then(done, done); } catch (e) { done(); }
+  }));
+})();
+</script>
+</body>
+</html>
