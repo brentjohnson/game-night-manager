@@ -23,6 +23,10 @@ export type GameMode = Schemas['GameMode'];
 export type GameSelection = Schemas['GameSelection'];
 export type Candidate = Schemas['Candidate'];
 export type VoteResults = Schemas['VoteResults'];
+export type AppNotification = Schemas['Notification'];
+export type Dashboard = Schemas['Dashboard'];
+export type DashboardItem = Schemas['DashboardItem'];
+export type DashboardEvent = Schemas['DashboardEvent'];
 export type Problem = Schemas['Problem'];
 export type ApiClient = Client<paths>;
 

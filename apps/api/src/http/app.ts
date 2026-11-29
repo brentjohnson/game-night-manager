@@ -9,6 +9,7 @@ import type { UseCases } from '../use-cases.js';
 import { eventHandlers } from './handlers/events.js';
 import { gameHandlers } from './handlers/games.js';
 import { groupHandlers } from './handlers/groups.js';
+import { notificationHandlers } from './handlers/notifications.js';
 import { inviteHandlers } from './handlers/invites.js';
 import { joinLinkHandlers } from './handlers/join-links.js';
 import { meHandlers } from './handlers/me.js';
@@ -80,6 +81,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...joinLinkHandlers(deps.useCases),
     ...eventHandlers(deps.useCases),
     ...gameHandlers(deps.useCases),
+    ...notificationHandlers(deps.useCases),
   } satisfies ServiceHandlers;
 
   await app.register(openapiGlue, {

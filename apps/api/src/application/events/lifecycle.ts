@@ -10,9 +10,15 @@ export class PublishEvent {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, eventId: string): Promise<EventView> {
-    return runEventCommand(this.deps, actor, eventId, ({ event, now }) => {
+    return runEventCommand(this.deps, actor, eventId, async ({ event, group, now, tx }) => {
       assertIsHost(event, actor);
       event.publish(now);
+      await this.deps.notifier.notify(tx, {
+        type: 'event_invite',
+        actorId: actor.userId,
+        group,
+        event,
+      });
     });
   }
 }
@@ -21,9 +27,15 @@ export class ConfirmDate {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, cmd: { eventId: string; dateOptionId: string }): Promise<EventView> {
-    return runEventCommand(this.deps, actor, cmd.eventId, ({ event, now }) => {
+    return runEventCommand(this.deps, actor, cmd.eventId, async ({ event, group, now, tx }) => {
       assertIsHost(event, actor);
       event.confirmDate(cmd.dateOptionId, now);
+      await this.deps.notifier.notify(tx, {
+        type: 'date_confirmed',
+        actorId: actor.userId,
+        group,
+        event,
+      });
     });
   }
 }
@@ -32,9 +44,18 @@ export class CancelEvent {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, eventId: string): Promise<EventView> {
-    return runEventCommand(this.deps, actor, eventId, ({ event, group, now }) => {
+    return runEventCommand(this.deps, actor, eventId, async ({ event, group, now, tx }) => {
       assertCanCancel(event, group, actor);
+      const wasDraft = event.status === 'draft';
       event.cancel(now);
+      if (!wasDraft) {
+        await this.deps.notifier.notify(tx, {
+          type: 'event_cancelled',
+          actorId: actor.userId,
+          group,
+          event,
+        });
+      }
     });
   }
 }

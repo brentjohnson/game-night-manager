@@ -1,3 +1,4 @@
+import { GetDashboard } from './application/dashboard/get-dashboard.js';
 import { CreateEvent } from './application/events/create-event.js';
 import {
   AddDateOption,
@@ -44,6 +45,11 @@ import { JoinGroup } from './application/join-links/join-group.js';
 import { ListJoinLinks } from './application/join-links/list-join-links.js';
 import { PreviewJoinLink } from './application/join-links/preview-join-link.js';
 import { RevokeJoinLink } from './application/join-links/revoke-join-link.js';
+import {
+  ListMyNotifications,
+  MarkNotificationsRead,
+} from './application/notifications/my-notifications.js';
+import { Notifier } from './application/notifications/notifier.js';
 import type { Clock } from './application/ports/clock.js';
 import type { EventRepository } from './application/ports/event-repository.js';
 import type { GameRepository } from './application/ports/game-repository.js';
@@ -51,6 +57,7 @@ import type { GroupInviteRepository } from './application/ports/group-invite-rep
 import type { GroupRepository } from './application/ports/group-repository.js';
 import type { IdGenerator } from './application/ports/id-generator.js';
 import type { JoinLinkRepository } from './application/ports/join-link-repository.js';
+import type { NotificationRepository } from './application/ports/notification-repository.js';
 import type { SecretTokens } from './application/ports/secret-tokens.js';
 import type { UnitOfWork } from './application/ports/unit-of-work.js';
 import type { UserRepository } from './application/ports/user-repository.js';
@@ -68,6 +75,7 @@ export interface Adapters {
   joinLinks: JoinLinkRepository;
   events: EventRepository;
   games: GameRepository;
+  notifications: NotificationRepository;
   tokens: SecretTokens;
   clock: Clock;
   ids: IdGenerator;
@@ -77,7 +85,8 @@ export interface Adapters {
  * Wire use cases from adapters. Shared by the composition root (real adapters) and the
  * HTTP tests (in-memory adapters), so both run exactly the same wiring.
  */
-export function createUseCases(a: Adapters) {
+export function createUseCases(adapters: Adapters) {
+  const a = { ...adapters, notifier: new Notifier(adapters) };
   return {
     resolveActor: new ResolveActor(a),
     getCurrentUser: new GetCurrentUser(a),
@@ -134,6 +143,10 @@ export function createUseCases(a: Adapters) {
     searchGames: new SearchGames(a),
     getGame: new GetGame(a),
     createCustomGame: new CreateCustomGame(a),
+
+    getDashboard: new GetDashboard(a),
+    listMyNotifications: new ListMyNotifications(a),
+    markNotificationsRead: new MarkNotificationsRead(a),
   };
 }
 

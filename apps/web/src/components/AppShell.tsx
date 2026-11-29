@@ -3,6 +3,7 @@ import type { User } from '@gnm/api-client';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Die } from './Die';
+import { NotificationBell } from './NotificationBell';
 
 export function AppShell({ user, children }: { user: User; children: ReactNode }) {
   const { logout } = useAuth0();
@@ -15,6 +16,7 @@ export function AppShell({ user, children }: { user: User; children: ReactNode }
             Game Night
           </Link>
           <div className="row">
+            <NotificationBell timeZone={user.timeZone} />
             <span className="token" title={user.displayName}>
               {user.displayName.charAt(0).toUpperCase()}
             </span>

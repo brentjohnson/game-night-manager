@@ -33,6 +33,8 @@ tags:
     description: Choosing what to play at a game night, by host pick or vote.
   - name: Games
     description: The game catalog.
+  - name: Notifications
+    description: In-app notifications.
 paths:
   /me:
     get:
@@ -82,6 +84,65 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+  /me/dashboard:
+    get:
+      operationId: getDashboard
+      tags:
+        - Me
+      summary: Your home screen
+      responses:
+        '200':
+          description: The dashboard.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/notifications:
+    get:
+      operationId: listMyNotifications
+      tags:
+        - Notifications
+      summary: Your notifications
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Newest first, with the unread count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/notifications/mark-read:
+    post:
+      operationId: markNotificationsRead
+      tags:
+        - Notifications
+      summary: Mark notifications as read
+      description: IDs that aren't yours, or are already read, are ignored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationsReadRequest'
+      responses:
+        '200':
+          description: The remaining unread count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /me/group-invites:
     get:
       operationId: listMyGroupInvites
@@ -1177,7 +1238,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Ballot'
+              $ref: '#/components/schemas/ApprovalBallot'
       responses:
         '200':
           description: The event.
@@ -1475,16 +1536,146 @@ components:
         createdAt:
           type: string
           format: date-time
-    MyGroupInviteList:
+    EventTitle:
+      type: string
+      minLength: 1
+      maxLength: 100
+      examples:
+        - December Game Night
+    EventStatus:
+      type: string
+      enum:
+        - draft
+        - date_polling
+        - scheduled
+        - completed
+        - cancelled
+      description: |
+        `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
+        straight to `scheduled` (1 option). See feature doc §4.5.2.
+    NullableDateTime:
+      type:
+        - string
+        - 'null'
+      format: date-time
+    EventLocation:
+      description: Free text (an address or "Sam's place"), or null.
+      type:
+        - string
+        - 'null'
+      maxLength: 200
+      examples:
+        - Sam's place
+    Rsvp:
+      type: string
+      enum:
+        - pending
+        - going
+        - maybe
+        - declined
+    GameSelectionStatus:
+      type: string
+      description: |
+        `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
+        A `fixed` game night goes straight to `decided` once the host picks its games.
+      enum:
+        - not_started
+        - voting
+        - voting_closed
+        - decided
+    GameName:
+      type: string
+      minLength: 1
+      maxLength: 200
+      examples:
+        - Wingspan
+    DashboardEvent:
       type: object
-      description: Pending invites, newest first.
+      description: A game night on the dashboard.
       required:
-        - items
+        - id
+        - groupId
+        - groupName
+        - title
+        - status
+        - host
+        - isHost
+        - startsAt
+        - endsAt
+        - timeZone
+        - location
+        - dateOptionCount
+        - myRsvp
+        - gameSelectionStatus
+        - candidateCount
+        - selectedGameNames
       properties:
-        items:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        groupName:
+          $ref: '#/components/schemas/GroupName'
+        title:
+          $ref: '#/components/schemas/EventTitle'
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        host:
+          $ref: '#/components/schemas/PublicUser'
+        isHost:
+          type: boolean
+        startsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        endsAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        timeZone:
+          $ref: '#/components/schemas/TimeZone'
+        location:
+          $ref: '#/components/schemas/EventLocation'
+        dateOptionCount:
+          type: integer
+          minimum: 0
+        myRsvp:
+          $ref: '#/components/schemas/Rsvp'
+        gameSelectionStatus:
+          $ref: '#/components/schemas/GameSelectionStatus'
+        candidateCount:
+          type: integer
+          minimum: 0
+        selectedGameNames:
           type: array
           items:
-            $ref: '#/components/schemas/MyGroupInvite'
+            $ref: '#/components/schemas/GameName'
+    DashboardItem:
+      type: object
+      description: |
+        Something waiting on you. `group_invite` carries `invite`; the others carry `event`:
+        `mark_dates` (date poll you haven't fully answered), `vote` (game vote you haven't cast),
+        `rsvp` (scheduled night you haven't answered).
+      required:
+        - kind
+        - invite
+        - event
+        - deadline
+      properties:
+        kind:
+          type: string
+          enum:
+            - group_invite
+            - mark_dates
+            - vote
+            - rsvp
+        invite:
+          oneOf:
+            - $ref: '#/components/schemas/MyGroupInvite'
+            - type: 'null'
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/DashboardEvent'
+            - type: 'null'
+        deadline:
+          description: The target set by the host, if any.
+          $ref: '#/components/schemas/NullableDateTime'
     GroupRole:
       type: string
       enum:
@@ -1521,12 +1712,179 @@ components:
         updatedAt:
           type: string
           format: date-time
-    GameName:
+    Dashboard:
+      type: object
+      description: The home screen in one call (architecture §4.4).
+      required:
+        - needsResponse
+        - upcoming
+        - groups
+        - unreadNotificationCount
+      properties:
+        needsResponse:
+          description: Invites first, then by deadline (soonest first; none last).
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardItem'
+        upcoming:
+          description: |
+            Open game nights you're invited to, across all groups: scheduled ones by start time, then
+            ones still picking a date, then your drafts.
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardEvent'
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+              - group
+              - nextEvent
+            properties:
+              group:
+                $ref: '#/components/schemas/Group'
+              nextEvent:
+                description: The first of `upcoming` in this group, if any.
+                oneOf:
+                  - $ref: '#/components/schemas/DashboardEvent'
+                  - type: 'null'
+        unreadNotificationCount:
+          type: integer
+          minimum: 0
+    NotificationType:
       type: string
-      minLength: 1
-      maxLength: 200
-      examples:
-        - Wingspan
+      description: |
+        What happened. `group_invite`: someone invited you to a group. `member_joined`: someone joined a
+        group you run. `event_invite`: you're invited to a game night. `date_confirmed`, `voting_opened`,
+        `games_decided`, `event_cancelled`: news about a game night you're invited to.
+      enum:
+        - group_invite
+        - member_joined
+        - event_invite
+        - date_confirmed
+        - voting_opened
+        - games_decided
+        - event_cancelled
+    Notification:
+      type: object
+      description: |
+        One in-app notification. Names and dates are a snapshot from when it was sent, like an email.
+      required:
+        - id
+        - type
+        - actorName
+        - groupId
+        - groupName
+        - eventId
+        - eventTitle
+        - startsAt
+        - timeZone
+        - gameNames
+        - readAt
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        actorName:
+          description: Who did it, if someone did.
+          type:
+            - string
+            - 'null'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        groupName:
+          $ref: '#/components/schemas/GroupName'
+        eventId:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+        eventTitle:
+          type:
+            - string
+            - 'null'
+        startsAt:
+          description: The game night's confirmed start, when it has one.
+          $ref: '#/components/schemas/NullableDateTime'
+        timeZone:
+          description: The game night's time zone, for showing `startsAt`.
+          type:
+            - string
+            - 'null'
+        gameNames:
+          description: For `games_decided`, the chosen games.
+          type: array
+          items:
+            type: string
+        readAt:
+          $ref: '#/components/schemas/NullableDateTime'
+        createdAt:
+          type: string
+          format: date-time
+    Cursor:
+      description: Pass as `cursor` to fetch the next page. Null on the last page.
+      type:
+        - string
+        - 'null'
+    NotificationPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+        - unreadCount
+      properties:
+        items:
+          description: Newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        nextCursor:
+          $ref: '#/components/schemas/Cursor'
+        unreadCount:
+          type: integer
+          minimum: 0
+    MarkNotificationsReadRequest:
+      description: Mark the listed notifications as read, or all of them.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - ids
+          properties:
+            ids:
+              type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/Id'
+        - type: object
+          additionalProperties: false
+          required:
+            - all
+          properties:
+            all:
+              type: boolean
+              const: true
+    UnreadCount:
+      type: object
+      required:
+        - unreadCount
+      properties:
+        unreadCount:
+          type: integer
+          minimum: 0
+    MyGroupInviteList:
+      type: object
+      description: Pending invites, newest first.
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyGroupInvite'
     Game:
       type: object
       description: A catalog entry, from BoardGameGeek or added by a user as a custom game.
@@ -1642,11 +2000,6 @@ components:
             - 'null'
           minimum: 1
           maximum: 10000
-    Cursor:
-      description: Pass as `cursor` to fetch the next page. Null on the last page.
-      type:
-        - string
-        - 'null'
     GroupPage:
       type: object
       required:
@@ -1881,35 +2234,6 @@ components:
           $ref: '#/components/schemas/GroupSummary'
         alreadyMember:
           type: boolean
-    EventTitle:
-      type: string
-      minLength: 1
-      maxLength: 100
-      examples:
-        - December Game Night
-    EventStatus:
-      type: string
-      enum:
-        - draft
-        - date_polling
-        - scheduled
-        - completed
-        - cancelled
-      description: |
-        `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
-        straight to `scheduled` (1 option). See feature doc §4.5.2.
-    NullableDateTime:
-      type:
-        - string
-        - 'null'
-      format: date-time
-    Rsvp:
-      type: string
-      enum:
-        - pending
-        - going
-        - maybe
-        - declined
     GameMode:
       type: string
       description: |
@@ -1918,16 +2242,6 @@ components:
       enum:
         - fixed
         - host_list
-    GameSelectionStatus:
-      type: string
-      description: |
-        `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
-        A `fixed` game night goes straight to `decided` once the host picks its games.
-      enum:
-        - not_started
-        - voting
-        - voting_closed
-        - decided
     EventSummary:
       type: object
       required:
@@ -2005,14 +2319,6 @@ components:
       maxLength: 2000
       examples:
         - Bring snacks.
-    EventLocation:
-      description: Free text (an address or "Sam's place"), or null.
-      type:
-        - string
-        - 'null'
-      maxLength: 200
-      examples:
-        - Sam's place
     DateOptionInput:
       type: object
       additionalProperties: false
@@ -2132,6 +2438,10 @@ components:
           type: string
           format: date-time
     ApprovalBallot:
+      description: |
+        A voter's approval ballot. Ranked and scored ballots (Phase 2) will join it in a `oneOf`, each
+        pinning `method` with `const`. (No `discriminator`: AJV can't use its `mapping`. And don't wrap
+        a request body in a bare `$ref` with siblings: the route validator then skips it entirely.)
       type: object
       additionalProperties: false
       required:
@@ -2148,13 +2458,6 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/Id'
-    Ballot:
-      description: |
-        One voter's ballot. Its shape depends on the event's vote method, named by `method`.
-        Each shape pins `method` with `const`, so `oneOf` tells them apart. (No `discriminator`:
-        AJV can't use its `mapping`, and without one openapi-typescript mistypes `method`.)
-      oneOf:
-        - $ref: '#/components/schemas/ApprovalBallot'
     GameSelection:
       type: object
       description: What the group will play, and the vote that decides it.
@@ -2201,7 +2504,7 @@ components:
         myBallot:
           description: The caller's ballot, or null if they haven't voted.
           oneOf:
-            - $ref: '#/components/schemas/Ballot'
+            - $ref: '#/components/schemas/ApprovalBallot'
             - type: 'null'
         canVote:
           type: boolean
@@ -2569,18 +2872,6 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   parameters:
-    InviteId:
-      name: inviteId
-      in: path
-      required: true
-      schema:
-        $ref: '#/components/schemas/Id'
-    GameId:
-      name: gameId
-      in: path
-      required: true
-      schema:
-        $ref: '#/components/schemas/Id'
     Limit:
       name: limit
       in: query
@@ -2600,6 +2891,18 @@ components:
         type: string
         minLength: 1
         maxLength: 200
+    InviteId:
+      name: inviteId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    GameId:
+      name: gameId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
     GroupId:
       name: groupId
       in: path

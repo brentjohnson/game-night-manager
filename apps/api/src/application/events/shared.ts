@@ -5,6 +5,7 @@ import { requireVisibleEvent } from '../authz/event-policy.js';
 import { BadRequestError, ConflictError, PreconditionFailedError } from '../errors.js';
 import type { Clock } from '../ports/clock.js';
 import { StaleEventError, type EventRepository } from '../ports/event-repository.js';
+import type { Notifier } from '../notifications/notifier.js';
 import type { GameRepository } from '../ports/game-repository.js';
 import type { GroupRepository } from '../ports/group-repository.js';
 import type { Tx, UnitOfWork } from '../ports/unit-of-work.js';
@@ -19,6 +20,7 @@ export interface EventDeps {
   groups: GroupRepository;
   users: UserRepository;
   games: GameRepository;
+  notifier: Notifier;
   clock: Clock;
 }
 

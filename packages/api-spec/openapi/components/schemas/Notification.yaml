@@ -1,0 +1,50 @@
+type: object
+description: |
+  One in-app notification. Names and dates are a snapshot from when it was sent, like an email.
+required:
+  - id
+  - type
+  - actorName
+  - groupId
+  - groupName
+  - eventId
+  - eventTitle
+  - startsAt
+  - timeZone
+  - gameNames
+  - readAt
+  - createdAt
+properties:
+  id:
+    $ref: ./Id.yaml
+  type:
+    $ref: ./NotificationType.yaml
+  actorName:
+    description: Who did it, if someone did.
+    type: [string, 'null']
+  groupId:
+    $ref: ./Id.yaml
+  groupName:
+    $ref: ./GroupName.yaml
+  eventId:
+    oneOf:
+      - $ref: ./Id.yaml
+      - type: 'null'
+  eventTitle:
+    type: [string, 'null']
+  startsAt:
+    description: The game night's confirmed start, when it has one.
+    $ref: ./NullableDateTime.yaml
+  timeZone:
+    description: The game night's time zone, for showing `startsAt`.
+    type: [string, 'null']
+  gameNames:
+    description: For `games_decided`, the chosen games.
+    type: array
+    items:
+      type: string
+  readAt:
+    $ref: ./NullableDateTime.yaml
+  createdAt:
+    type: string
+    format: date-time

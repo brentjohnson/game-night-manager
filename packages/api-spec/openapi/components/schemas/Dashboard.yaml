@@ -1,0 +1,32 @@
+type: object
+description: The home screen in one call (architecture §4.4).
+required: [needsResponse, upcoming, groups, unreadNotificationCount]
+properties:
+  needsResponse:
+    description: Invites first, then by deadline (soonest first; none last).
+    type: array
+    items:
+      $ref: ./DashboardItem.yaml
+  upcoming:
+    description: |
+      Open game nights you're invited to, across all groups: scheduled ones by start time, then
+      ones still picking a date, then your drafts.
+    type: array
+    items:
+      $ref: ./DashboardEvent.yaml
+  groups:
+    type: array
+    items:
+      type: object
+      required: [group, nextEvent]
+      properties:
+        group:
+          $ref: ./Group.yaml
+        nextEvent:
+          description: The first of `upcoming` in this group, if any.
+          oneOf:
+            - $ref: ./DashboardEvent.yaml
+            - type: 'null'
+  unreadNotificationCount:
+    type: integer
+    minimum: 0

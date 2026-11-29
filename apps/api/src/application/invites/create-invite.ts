@@ -2,6 +2,7 @@ import { GroupInvite } from '../../domain/group/group-invite.js';
 import type { Actor } from '../auth.js';
 import { assertCanManageInvites, requireGroupMember } from '../authz/group-policy.js';
 import { ConflictError, NotFoundError } from '../errors.js';
+import type { Notifier } from '../notifications/notifier.js';
 import type { Clock } from '../ports/clock.js';
 import {
   InviteAlreadyPendingError,
@@ -23,6 +24,7 @@ export class CreateInvite {
       groups: GroupRepository;
       invites: GroupInviteRepository;
       users: UserRepository;
+      notifier: Notifier;
       clock: Clock;
       ids: IdGenerator;
     },
@@ -51,6 +53,12 @@ export class CreateInvite {
           now: clock.now(),
         });
         await invites.create(tx, invite);
+        await this.deps.notifier.notify(tx, {
+          type: 'group_invite',
+          actorId: actor.userId,
+          group,
+          inviteeId: invitee.id,
+        });
         const invitedBy = (await users.findById(tx, actor.userId))!;
         return { invite, invitee, invitedBy };
       });

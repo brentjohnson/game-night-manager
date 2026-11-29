@@ -1,3 +1,7 @@
+description: |
+  A voter's approval ballot. Ranked and scored ballots (Phase 2) will join it in a `oneOf`, each
+  pinning `method` with `const`. (No `discriminator`: AJV can't use its `mapping`. And don't wrap
+  a request body in a bare `$ref` with siblings: the route validator then skips it entirely.)
 type: object
 additionalProperties: false
 required: [method, approvedCandidateIds]

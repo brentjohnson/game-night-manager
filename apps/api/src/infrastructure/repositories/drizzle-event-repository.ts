@@ -168,6 +168,27 @@ export class DrizzleEventRepository implements EventRepository {
     return hydrate(db, rows);
   }
 
+  async listOpenForUser(tx: Tx, userId: string): Promise<Event[]> {
+    const db = asDbTx(tx);
+    const rows = await db
+      .select({ event: events })
+      .from(events)
+      .innerJoin(
+        eventInvitees,
+        and(eq(eventInvitees.eventId, events.id), eq(eventInvitees.userId, userId)),
+      )
+      .where(
+        and(
+          inArray(events.status, SCOPES.upcoming),
+          or(ne(events.status, 'draft'), eq(events.hostId, userId)),
+        ),
+      );
+    return hydrate(
+      db,
+      rows.map((r) => r.event),
+    );
+  }
+
   async create(tx: Tx, event: Event): Promise<void> {
     const db = asDbTx(tx);
     await db.insert(events).values(eventRow(event.toProps()));

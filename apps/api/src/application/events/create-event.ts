@@ -81,6 +81,12 @@ export class CreateEvent {
       if (cmd.publish) {
         event.publish(now);
         await saveEvent(events, tx, event);
+        await this.deps.notifier.notify(tx, {
+          type: 'event_invite',
+          actorId: actor.userId,
+          group,
+          event,
+        });
       }
       return buildEventView(this.deps, tx, event, group, actor.userId);
     });

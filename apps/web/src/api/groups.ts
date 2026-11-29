@@ -216,6 +216,7 @@ export function useRespondToInvite() {
       Promise.all([
         qc.invalidateQueries({ queryKey: keys.myInvites }),
         qc.invalidateQueries({ queryKey: keys.groups, exact: true }),
+        qc.invalidateQueries({ queryKey: ['dashboard'] }),
       ]),
   });
 }

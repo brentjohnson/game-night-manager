@@ -5,7 +5,9 @@ import type {
   EventView,
   VoteResultsView,
 } from '../application/events/views.js';
+import type { DashboardEventView, DashboardView } from '../application/dashboard/get-dashboard.js';
 import type { Game } from '../domain/game/game.js';
+import type { Notification } from '../domain/notification/notification.js';
 import type { Event } from '../domain/event/event.js';
 import type { Group } from '../domain/group/group.js';
 import type { User } from '../domain/user/user.js';
@@ -312,5 +314,66 @@ export function toVoteResultsDto({
       return game ? [{ ...r, game: toGameDto(game) }] : [];
     }),
     winnerCandidateIds: tally?.winnerCandidateIds ?? [],
+  };
+}
+
+// ---- Notifications and the dashboard ----
+
+export function toNotificationDto(n: Notification): Schemas['Notification'] {
+  return {
+    id: n.id,
+    type: n.type,
+    ...n.payload,
+    gameNames: [...n.payload.gameNames],
+    readAt: isoOrNull(n.readAt),
+    createdAt: iso(n.createdAt),
+  };
+}
+
+function toDashboardEventDto(
+  { event, group, host, selectedGames }: DashboardEventView,
+  viewerId: string,
+): Schemas['DashboardEvent'] {
+  const confirmed = event.confirmedDate;
+  const selection = event.gameSelection;
+  return {
+    id: event.id,
+    groupId: group.id,
+    groupName: group.name,
+    title: event.title,
+    status: event.status,
+    host: toPublicUserDto(host),
+    isHost: event.hostId === viewerId,
+    startsAt: confirmed ? iso(confirmed.startsAt) : null,
+    endsAt: confirmed ? isoOrNull(confirmed.endsAt) : null,
+    timeZone: event.timeZone,
+    location: event.location,
+    dateOptionCount: event.dateOptions.length,
+    myRsvp: event.rsvpOf(viewerId) ?? 'pending',
+    gameSelectionStatus: selection.status,
+    candidateCount: selection.candidates.length,
+    selectedGameNames: selectedGames.map((g) => g.name),
+  };
+}
+
+export function toDashboardDto(view: DashboardView): Schemas['Dashboard'] {
+  const ev = (e: DashboardEventView) => toDashboardEventDto(e, view.viewerId);
+  return {
+    needsResponse: view.needsResponse.map((item) =>
+      item.kind === 'group_invite'
+        ? { kind: item.kind, invite: toMyGroupInviteDto(item.invite), event: null, deadline: null }
+        : {
+            kind: item.kind,
+            invite: null,
+            event: ev(item.event),
+            deadline: isoOrNull(item.deadline),
+          },
+    ),
+    upcoming: view.upcoming.map(ev),
+    groups: view.groups.map(({ group, nextEvent }) => ({
+      group: toGroupDto(group, view.viewerId),
+      nextEvent: nextEvent ? ev(nextEvent) : null,
+    })),
+    unreadNotificationCount: view.unreadNotificationCount,
   };
 }

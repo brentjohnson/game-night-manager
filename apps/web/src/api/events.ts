@@ -57,6 +57,7 @@ function applyEvent(qc: QueryClient, event: GameEvent) {
     // Also refreshes the availability matrix and vote results (same key prefix).
     qc.invalidateQueries({ queryKey: eventKeys.event(event.id) }),
     qc.invalidateQueries({ queryKey: eventKeys.allForGroup(event.groupId) }),
+    qc.invalidateQueries({ queryKey: ['dashboard'] }),
   ]);
 }
 

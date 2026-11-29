@@ -1,0 +1,13 @@
+type: object
+required: [items, nextCursor, unreadCount]
+properties:
+  items:
+    description: Newest first.
+    type: array
+    items:
+      $ref: ./Notification.yaml
+  nextCursor:
+    $ref: ./Cursor.yaml
+  unreadCount:
+    type: integer
+    minimum: 0

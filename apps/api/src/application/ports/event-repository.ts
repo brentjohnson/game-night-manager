@@ -24,6 +24,8 @@ export interface EventRepository {
   ): Promise<Event[]>;
   /** Draft, polling and scheduled events of a group, locked for update. */
   listOpenForGroup(tx: Tx, groupId: string): Promise<Event[]>;
+  /** Polling and scheduled events the user is invited to, plus drafts they host. Not locked. */
+  listOpenForUser(tx: Tx, userId: string): Promise<Event[]>;
   create(tx: Tx, event: Event): Promise<void>;
   /** Persist everything and bump the version (host changes). Throws StaleEventError. */
   save(tx: Tx, event: Event): Promise<void>;

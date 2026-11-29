@@ -1,0 +1,56 @@
+type: object
+description: A game night on the dashboard.
+required:
+  - id
+  - groupId
+  - groupName
+  - title
+  - status
+  - host
+  - isHost
+  - startsAt
+  - endsAt
+  - timeZone
+  - location
+  - dateOptionCount
+  - myRsvp
+  - gameSelectionStatus
+  - candidateCount
+  - selectedGameNames
+properties:
+  id:
+    $ref: ./Id.yaml
+  groupId:
+    $ref: ./Id.yaml
+  groupName:
+    $ref: ./GroupName.yaml
+  title:
+    $ref: ./EventTitle.yaml
+  status:
+    $ref: ./EventStatus.yaml
+  host:
+    $ref: ./PublicUser.yaml
+  isHost:
+    type: boolean
+  startsAt:
+    $ref: ./NullableDateTime.yaml
+  endsAt:
+    $ref: ./NullableDateTime.yaml
+  timeZone:
+    $ref: ./TimeZone.yaml
+  location:
+    $ref: ./EventLocation.yaml
+  dateOptionCount:
+    type: integer
+    minimum: 0
+  myRsvp:
+    $ref: ./Rsvp.yaml
+  gameSelectionStatus:
+    $ref: ./GameSelectionStatus.yaml
+  candidateCount:
+    type: integer
+    minimum: 0
+  selectedGameNames:
+    type: array
+    items:
+      $ref: ./GameName.yaml

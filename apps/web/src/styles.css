@@ -999,3 +999,95 @@ button.av {
 .results .mono {
   text-align: right;
 }
+
+/* ---------- Notifications ---------- */
+.bell-wrap {
+  position: relative;
+}
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--outline);
+  background: var(--card-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.bell svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.bell b {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  border: 2px solid var(--outline);
+  font-size: 11px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+.bell-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-top: 1.5px solid var(--line);
+  padding: 10px 6px 10px 14px;
+  cursor: pointer;
+  position: relative;
+}
+.note-list li:first-child .note {
+  border-top: 0;
+}
+.note:hover,
+.note:focus-visible {
+  background: var(--card-2);
+}
+.note.unread {
+  font-weight: 700;
+}
+.note.unread::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+}

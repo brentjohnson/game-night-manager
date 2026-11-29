@@ -55,10 +55,21 @@ export class ReplaceInvitees {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, cmd: { eventId: string; userIds: string[] }): Promise<EventView> {
-    return runEventCommand(this.deps, actor, cmd.eventId, ({ event, group, now }) => {
+    return runEventCommand(this.deps, actor, cmd.eventId, async ({ event, group, now, tx }) => {
       assertIsHost(event, actor);
       assertMembers(group, cmd.userIds);
+      const before = new Set(event.invitees.map((i) => i.userId));
       event.setInvitees(cmd.userIds, now);
+      const added = event.invitees.map((i) => i.userId).filter((id) => !before.has(id));
+      if (event.status !== 'draft' && added.length > 0) {
+        await this.deps.notifier.notify(tx, {
+          type: 'event_invite',
+          actorId: actor.userId,
+          group,
+          event,
+          recipientIds: added,
+        });
+      }
     });
   }
 }

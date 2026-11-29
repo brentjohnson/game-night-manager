@@ -583,6 +583,15 @@ flowchart LR
 - In-app notifications are written in the **same transaction** as the state change, so no update can be lost.
 - The outbox row is also written in the same transaction. In Phase 1 the dispatcher only marks rows processed. Adding email later means adding a channel plus per-user preferences (`notification_prefs` table).
 - **Deadline reminders** ("voting closes tomorrow") come from a pg-boss cron job (every 15 min) that finds upcoming deadlines and emits `*ClosingSoon` events once (deduplicated with a pg-boss singleton key or a `reminders_sent` table).
+- **As built in Phase 1:** use cases report a `NotificationFact` to the `Notifier`
+  (`application/notifications/`). `planNotification` (the policy) picks recipients and never
+  notifies the actor; drafts never notify. Each row stores a **payload snapshot** (actor, group
+  and event names, date, game names), so old notifications read like sent messages even after
+  renames. Facts: group invite, member joined (owner and admins), event invite (on publish, and
+  to people added later), date confirmed, voting opened, games decided, event cancelled
+  (including BR-5 cancellations when a host leaves).
+- **Deferred:** the outbox (until the first external channel exists, since nothing would
+  consume it) and deadline reminders (with `events.autoClose`, Phase 3).
 - Clients poll `GET /me/dashboard` or `/me/notifications` on focus and every ~60 s. That is enough at this scale. SSE or WebSockets are a possible later improvement.
 
 ---

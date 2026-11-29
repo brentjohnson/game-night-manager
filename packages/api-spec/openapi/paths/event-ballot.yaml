@@ -10,7 +10,7 @@ put:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/Ballot.yaml
+          $ref: ../components/schemas/ApprovalBallot.yaml
   responses:
     '200':
       description: The event.

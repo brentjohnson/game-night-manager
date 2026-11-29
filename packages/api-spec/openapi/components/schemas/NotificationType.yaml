@@ -1,0 +1,13 @@
+type: string
+description: |
+  What happened. `group_invite`: someone invited you to a group. `member_joined`: someone joined a
+  group you run. `event_invite`: you're invited to a game night. `date_confirmed`, `voting_opened`,
+  `games_decided`, `event_cancelled`: news about a game night you're invited to.
+enum:
+  - group_invite
+  - member_joined
+  - event_invite
+  - date_confirmed
+  - voting_opened
+  - games_decided
+  - event_cancelled

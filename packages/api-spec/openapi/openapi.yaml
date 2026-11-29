@@ -33,9 +33,17 @@ tags:
     description: Choosing what to play at a game night, by host pick or vote.
   - name: Games
     description: The game catalog.
+  - name: Notifications
+    description: In-app notifications.
 paths:
   /me:
     $ref: paths/me.yaml
+  /me/dashboard:
+    $ref: paths/my-dashboard.yaml
+  /me/notifications:
+    $ref: paths/my-notifications.yaml
+  /me/notifications/mark-read:
+    $ref: paths/my-notifications-mark-read.yaml
   /me/group-invites:
     $ref: paths/my-group-invites.yaml
   /me/group-invites/{inviteId}/accept:

@@ -1,6 +1,7 @@
 import type { Actor } from '../auth.js';
 import { assertCanRemoveMember, requireGroupMember } from '../authz/group-policy.js';
 import { saveEvent } from '../events/shared.js';
+import type { Notifier } from '../notifications/notifier.js';
 import type { Clock } from '../ports/clock.js';
 import type { EventRepository } from '../ports/event-repository.js';
 import type { GroupRepository } from '../ports/group-repository.js';
@@ -14,12 +15,13 @@ export class RemoveMember {
       uow: UnitOfWork;
       groups: GroupRepository;
       events: EventRepository;
+      notifier: Notifier;
       clock: Clock;
     },
   ) {}
 
   async execute(actor: Actor, cmd: { groupId: string; userId: string }): Promise<void> {
-    const { uow, groups, events, clock } = this.deps;
+    const { uow, groups, events, notifier, clock } = this.deps;
     await uow.run(async (tx) => {
       const group = await groups.findById(tx, cmd.groupId);
       requireGroupMember(group, actor);
@@ -32,8 +34,20 @@ export class RemoveMember {
       // Events they host can't carry on without a host, so those are cancelled.
       for (const event of await events.listOpenForGroup(tx, group.id)) {
         if (!event.isInvitee(cmd.userId)) continue;
-        if (event.hostId === cmd.userId) event.cancel(now);
-        else event.removeInvitee(cmd.userId, now);
+        if (event.hostId === cmd.userId) {
+          const wasDraft = event.status === 'draft';
+          event.cancel(now);
+          if (!wasDraft) {
+            await notifier.notify(tx, {
+              type: 'event_cancelled',
+              actorId: actor.userId,
+              group,
+              event,
+            });
+          }
+        } else {
+          event.removeInvitee(cmd.userId, now);
+        }
         await saveEvent(events, tx, event);
       }
     });

@@ -1,0 +1,6 @@
+type: object
+required: [unreadCount]
+properties:
+  unreadCount:
+    type: integer
+    minimum: 0

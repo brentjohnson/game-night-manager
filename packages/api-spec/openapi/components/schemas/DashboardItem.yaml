@@ -1,0 +1,21 @@
+type: object
+description: |
+  Something waiting on you. `group_invite` carries `invite`; the others carry `event`:
+  `mark_dates` (date poll you haven't fully answered), `vote` (game vote you haven't cast),
+  `rsvp` (scheduled night you haven't answered).
+required: [kind, invite, event, deadline]
+properties:
+  kind:
+    type: string
+    enum: [group_invite, mark_dates, vote, rsvp]
+  invite:
+    oneOf:
+      - $ref: ./MyGroupInvite.yaml
+      - type: 'null'
+  event:
+    oneOf:
+      - $ref: ./DashboardEvent.yaml
+      - type: 'null'
+  deadline:
+    description: The target set by the host, if any.
+    $ref: ./NullableDateTime.yaml

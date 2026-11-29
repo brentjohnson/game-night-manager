@@ -43,7 +43,7 @@ properties:
   myBallot:
     description: The caller's ballot, or null if they haven't voted.
     oneOf:
-      - $ref: ./Ballot.yaml
+      - $ref: ./ApprovalBallot.yaml
       - type: 'null'
   canVote:
     type: boolean

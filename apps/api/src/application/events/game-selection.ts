@@ -42,9 +42,15 @@ export class OpenVoting {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, eventId: string): Promise<EventView> {
-    return runEventCommand(this.deps, actor, eventId, ({ event, now }) => {
+    return runEventCommand(this.deps, actor, eventId, async ({ event, group, now, tx }) => {
       assertIsHost(event, actor);
       event.openVoting(now);
+      await this.deps.notifier.notify(tx, {
+        type: 'voting_opened',
+        actorId: actor.userId,
+        group,
+        event,
+      });
     });
   }
 }
@@ -65,12 +71,22 @@ export class SetSelectedGames {
   constructor(private readonly deps: EventDeps) {}
 
   execute(actor: Actor, cmd: { eventId: string; gameIds: string[] }): Promise<EventView> {
-    return runEventCommand(this.deps, actor, cmd.eventId, async ({ event, now, tx }) => {
+    return runEventCommand(this.deps, actor, cmd.eventId, async ({ event, group, now, tx }) => {
       assertIsHost(event, actor);
       if (event.gameSelection.mode === 'fixed') {
         await requireVisibleGames(this.deps.games, tx, cmd.gameIds, actor.userId);
       }
       event.selectGames(cmd.gameIds, now);
+      if (event.status !== 'draft') {
+        const games = await gamesById(this.deps.games, tx, cmd.gameIds);
+        await this.deps.notifier.notify(tx, {
+          type: 'games_decided',
+          actorId: actor.userId,
+          group,
+          event,
+          gameNames: cmd.gameIds.flatMap((id) => games.get(id)?.name ?? []),
+        });
+      }
     });
   }
 }

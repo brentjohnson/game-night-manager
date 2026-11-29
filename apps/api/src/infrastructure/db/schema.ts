@@ -1,9 +1,11 @@
-import { sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
+import type { NotificationPayload } from '../../domain/notification/notification.js';
 import {
   boolean,
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -329,4 +331,38 @@ export const eventSelectedGames = pgTable(
     position: smallint().notNull(),
   },
   (t) => [primaryKey({ columns: [t.eventId, t.gameId] })],
+);
+
+// ---- Notifications ----
+
+export const notificationType = pgEnum('notification_type', [
+  'group_invite',
+  'member_joined',
+  'event_invite',
+  'date_confirmed',
+  'voting_opened',
+  'games_decided',
+  'event_cancelled',
+]);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: notificationType().notNull(),
+    /** A snapshot of names and dates at the time, so it reads like a sent message. */
+    payload: jsonb().$type<NotificationPayload>().notNull(),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Newest-first listing (UUIDv7 IDs sort by time) and the unread count.
+    index('notifications_user_newest').on(t.userId, desc(t.id)),
+    index('notifications_unread')
+      .on(t.userId)
+      .where(sql`${t.readAt} is null`),
+  ],
 );

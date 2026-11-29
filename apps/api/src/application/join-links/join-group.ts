@@ -1,5 +1,6 @@
 import type { Group } from '../../domain/group/group.js';
 import type { Actor } from '../auth.js';
+import type { Notifier } from '../notifications/notifier.js';
 import type { Clock } from '../ports/clock.js';
 import type { GroupInviteRepository } from '../ports/group-invite-repository.js';
 import type { GroupRepository } from '../ports/group-repository.js';
@@ -17,6 +18,7 @@ export class JoinGroup {
       joinLinks: JoinLinkRepository;
       invites: GroupInviteRepository;
       tokens: SecretTokens;
+      notifier: Notifier;
       clock: Clock;
     },
   ) {}
@@ -37,6 +39,11 @@ export class JoinGroup {
       group.addMember(actor.userId, now);
       await saveGroup(groups, tx, group);
       await joinLinks.save(tx, link);
+      await this.deps.notifier.notify(tx, {
+        type: 'member_joined',
+        actorId: actor.userId,
+        group,
+      });
 
       // A pending direct invite to the same group is now answered.
       const invite = await invites.findPending(tx, group.id, actor.userId);

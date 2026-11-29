@@ -30,6 +30,60 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your home screen */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your notifications */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/mark-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark notifications as read
+         * @description IDs that aren't yours, or are already read, are ignored.
+         */
+        post: operations["markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/group-invites": {
         parameters: {
             query?: never;
@@ -914,9 +968,62 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        /** @description Pending invites, newest first. */
-        MyGroupInviteList: {
-            items: components["schemas"]["MyGroupInvite"][];
+        /** @example December Game Night */
+        EventTitle: string;
+        /**
+         * @description `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
+         *     straight to `scheduled` (1 option). See feature doc §4.5.2.
+         * @enum {string}
+         */
+        EventStatus: "draft" | "date_polling" | "scheduled" | "completed" | "cancelled";
+        /** Format: date-time */
+        NullableDateTime: string | null;
+        /**
+         * @description Free text (an address or "Sam's place"), or null.
+         * @example Sam's place
+         */
+        EventLocation: string | null;
+        /** @enum {string} */
+        Rsvp: "pending" | "going" | "maybe" | "declined";
+        /**
+         * @description `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
+         *     A `fixed` game night goes straight to `decided` once the host picks its games.
+         * @enum {string}
+         */
+        GameSelectionStatus: "not_started" | "voting" | "voting_closed" | "decided";
+        /** @example Wingspan */
+        GameName: string;
+        /** @description A game night on the dashboard. */
+        DashboardEvent: {
+            id: components["schemas"]["Id"];
+            groupId: components["schemas"]["Id"];
+            groupName: components["schemas"]["GroupName"];
+            title: components["schemas"]["EventTitle"];
+            status: components["schemas"]["EventStatus"];
+            host: components["schemas"]["PublicUser"];
+            isHost: boolean;
+            startsAt: components["schemas"]["NullableDateTime"];
+            endsAt: components["schemas"]["NullableDateTime"];
+            timeZone: components["schemas"]["TimeZone"];
+            location: components["schemas"]["EventLocation"];
+            dateOptionCount: number;
+            myRsvp: components["schemas"]["Rsvp"];
+            gameSelectionStatus: components["schemas"]["GameSelectionStatus"];
+            candidateCount: number;
+            selectedGameNames: components["schemas"]["GameName"][];
+        };
+        /**
+         * @description Something waiting on you. `group_invite` carries `invite`; the others carry `event`:
+         *     `mark_dates` (date poll you haven't fully answered), `vote` (game vote you haven't cast),
+         *     `rsvp` (scheduled night you haven't answered).
+         */
+        DashboardItem: {
+            /** @enum {string} */
+            kind: "group_invite" | "mark_dates" | "vote" | "rsvp";
+            invite: components["schemas"]["MyGroupInvite"] | null;
+            event: components["schemas"]["DashboardEvent"] | null;
+            /** @description The target set by the host, if any. */
+            deadline: components["schemas"]["NullableDateTime"];
         };
         /**
          * @description A member's role in a group. Each group has exactly one owner.
@@ -935,8 +1042,71 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @example Wingspan */
-        GameName: string;
+        /** @description The home screen in one call (architecture §4.4). */
+        Dashboard: {
+            /** @description Invites first, then by deadline (soonest first; none last). */
+            needsResponse: components["schemas"]["DashboardItem"][];
+            /**
+             * @description Open game nights you're invited to, across all groups: scheduled ones by start time, then
+             *     ones still picking a date, then your drafts.
+             */
+            upcoming: components["schemas"]["DashboardEvent"][];
+            groups: {
+                group: components["schemas"]["Group"];
+                /** @description The first of `upcoming` in this group, if any. */
+                nextEvent: components["schemas"]["DashboardEvent"] | null;
+            }[];
+            unreadNotificationCount: number;
+        };
+        /**
+         * @description What happened. `group_invite`: someone invited you to a group. `member_joined`: someone joined a
+         *     group you run. `event_invite`: you're invited to a game night. `date_confirmed`, `voting_opened`,
+         *     `games_decided`, `event_cancelled`: news about a game night you're invited to.
+         * @enum {string}
+         */
+        NotificationType: "group_invite" | "member_joined" | "event_invite" | "date_confirmed" | "voting_opened" | "games_decided" | "event_cancelled";
+        /** @description One in-app notification. Names and dates are a snapshot from when it was sent, like an email. */
+        Notification: {
+            id: components["schemas"]["Id"];
+            type: components["schemas"]["NotificationType"];
+            /** @description Who did it, if someone did. */
+            actorName: string | null;
+            groupId: components["schemas"]["Id"];
+            groupName: components["schemas"]["GroupName"];
+            eventId: components["schemas"]["Id"] | null;
+            eventTitle: string | null;
+            /** @description The game night's confirmed start, when it has one. */
+            startsAt: components["schemas"]["NullableDateTime"];
+            /** @description The game night's time zone, for showing `startsAt`. */
+            timeZone: string | null;
+            /** @description For `games_decided`, the chosen games. */
+            gameNames: string[];
+            readAt: components["schemas"]["NullableDateTime"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description Pass as `cursor` to fetch the next page. Null on the last page. */
+        Cursor: string | null;
+        NotificationPage: {
+            /** @description Newest first. */
+            items: components["schemas"]["Notification"][];
+            nextCursor: components["schemas"]["Cursor"];
+            unreadCount: number;
+        };
+        /** @description Mark the listed notifications as read, or all of them. */
+        MarkNotificationsReadRequest: {
+            ids: components["schemas"]["Id"][];
+        } | {
+            /** @constant */
+            all: true;
+        };
+        UnreadCount: {
+            unreadCount: number;
+        };
+        /** @description Pending invites, newest first. */
+        MyGroupInviteList: {
+            items: components["schemas"]["MyGroupInvite"][];
+        };
         /** @description A catalog entry, from BoardGameGeek or added by a user as a custom game. */
         Game: {
             id: components["schemas"]["Id"];
@@ -972,8 +1142,6 @@ export interface components {
             /** @description Minutes. */
             maxPlaytime?: number | null;
         };
-        /** @description Pass as `cursor` to fetch the next page. Null on the last page. */
-        Cursor: string | null;
         GroupPage: {
             items: components["schemas"]["Group"][];
             nextCursor: components["schemas"]["Cursor"];
@@ -1077,30 +1245,12 @@ export interface components {
             group: components["schemas"]["GroupSummary"];
             alreadyMember: boolean;
         };
-        /** @example December Game Night */
-        EventTitle: string;
-        /**
-         * @description `draft` is visible only to the host. Publishing moves to `date_polling` (2+ date options) or
-         *     straight to `scheduled` (1 option). See feature doc §4.5.2.
-         * @enum {string}
-         */
-        EventStatus: "draft" | "date_polling" | "scheduled" | "completed" | "cancelled";
-        /** Format: date-time */
-        NullableDateTime: string | null;
-        /** @enum {string} */
-        Rsvp: "pending" | "going" | "maybe" | "declined";
         /**
          * @description How the games are chosen. `fixed`: the host picks them, no vote. `host_list`: the host
          *     offers a shortlist and invitees vote.
          * @enum {string}
          */
         GameMode: "fixed" | "host_list";
-        /**
-         * @description `not_started` → `voting` (shortlist only) → `voting_closed` → `decided`.
-         *     A `fixed` game night goes straight to `decided` once the host picks its games.
-         * @enum {string}
-         */
-        GameSelectionStatus: "not_started" | "voting" | "voting_closed" | "decided";
         EventSummary: {
             id: components["schemas"]["Id"];
             groupId: components["schemas"]["Id"];
@@ -1128,11 +1278,6 @@ export interface components {
          * @example Bring snacks.
          */
         EventDescription: string | null;
-        /**
-         * @description Free text (an address or "Sam's place"), or null.
-         * @example Sam's place
-         */
-        EventLocation: string | null;
         DateOptionInput: {
             /**
              * Format: date-time
@@ -1195,18 +1340,17 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * @description A voter's approval ballot. Ranked and scored ballots (Phase 2) will join it in a `oneOf`, each
+         *     pinning `method` with `const`. (No `discriminator`: AJV can't use its `mapping`. And don't wrap
+         *     a request body in a bare `$ref` with siblings: the route validator then skips it entirely.)
+         */
         ApprovalBallot: {
             /** @constant */
             method: "approval";
             /** @description Every candidate you would happily play. Empty means none of them. */
             approvedCandidateIds: components["schemas"]["Id"][];
         };
-        /**
-         * @description One voter's ballot. Its shape depends on the event's vote method, named by `method`.
-         *     Each shape pins `method` with `const`, so `oneOf` tells them apart. (No `discriminator`:
-         *     AJV can't use its `mapping`, and without one openapi-typescript mistypes `method`.)
-         */
-        Ballot: components["schemas"]["ApprovalBallot"];
         /** @description What the group will play, and the vote that decides it. */
         GameSelection: {
             mode: components["schemas"]["GameMode"];
@@ -1223,7 +1367,7 @@ export interface components {
             selectedGames: components["schemas"]["Game"][];
             ballotCount: number;
             /** @description The caller's ballot, or null if they haven't voted. */
-            myBallot: components["schemas"]["Ballot"] | null;
+            myBallot: components["schemas"]["ApprovalBallot"] | null;
             /** @description Voting is open and the caller is invited. */
             canVote: boolean;
         };
@@ -1410,12 +1554,12 @@ export interface components {
         };
     };
     parameters: {
-        InviteId: components["schemas"]["Id"];
-        GameId: components["schemas"]["Id"];
         /** @description Maximum number of items to return. */
         Limit: number;
         /** @description Opaque cursor from a previous page's `nextCursor`. */
         Cursor: string;
+        InviteId: components["schemas"]["Id"];
+        GameId: components["schemas"]["Id"];
         GroupId: components["schemas"]["Id"];
         /**
          * @description An `ETag` from an earlier response. The update is rejected with `412` if the resource
@@ -1487,6 +1631,80 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The dashboard. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `nextCursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, with the unread count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNotificationsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description The remaining unread count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     listMyGroupInvites: {
@@ -2679,7 +2897,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Ballot"];
+                "application/json": components["schemas"]["ApprovalBallot"];
             };
         };
         responses: {

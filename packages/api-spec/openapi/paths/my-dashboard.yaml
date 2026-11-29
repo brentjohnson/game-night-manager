@@ -1,0 +1,13 @@
+get:
+  operationId: getDashboard
+  tags: [Me]
+  summary: Your home screen
+  responses:
+    '200':
+      description: The dashboard.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Dashboard.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml

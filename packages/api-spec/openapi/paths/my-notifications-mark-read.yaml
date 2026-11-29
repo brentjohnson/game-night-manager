@@ -1,0 +1,22 @@
+post:
+  operationId: markNotificationsRead
+  tags: [Notifications]
+  summary: Mark notifications as read
+  description: IDs that aren't yours, or are already read, are ignored.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/MarkNotificationsReadRequest.yaml
+  responses:
+    '200':
+      description: The remaining unread count.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/UnreadCount.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml

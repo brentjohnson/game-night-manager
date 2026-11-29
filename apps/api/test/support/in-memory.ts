@@ -1,5 +1,6 @@
 import type { Clock } from '../../src/application/ports/clock.js';
 import type { GameRepository } from '../../src/application/ports/game-repository.js';
+import type { NotificationRepository } from '../../src/application/ports/notification-repository.js';
 import {
   StaleEventError,
   type EventRepository,
@@ -23,6 +24,10 @@ import {
 } from '../../src/application/ports/user-repository.js';
 import { Event, type EventProps } from '../../src/domain/event/event.js';
 import { Game, type GameProps } from '../../src/domain/game/game.js';
+import {
+  Notification,
+  type NotificationProps,
+} from '../../src/domain/notification/notification.js';
 import { Group, type GroupProps } from '../../src/domain/group/group.js';
 import { GroupInvite, type GroupInviteProps } from '../../src/domain/group/group-invite.js';
 import { JoinLink, type JoinLinkProps } from '../../src/domain/group/join-link.js';
@@ -222,6 +227,14 @@ export class InMemoryEventRepository implements EventRepository {
       .map((e) => Event.rehydrate(e));
   }
 
+  async listOpenForUser(_tx: Tx, userId: string) {
+    return [...this.rows.values()]
+      .filter((e) => ['draft', 'date_polling', 'scheduled'].includes(e.status))
+      .filter((e) => e.invitees.some((i) => i.userId === userId))
+      .filter((e) => e.status !== 'draft' || e.hostId === userId)
+      .map((e) => Event.rehydrate(e));
+  }
+
   async create(_tx: Tx, event: Event) {
     this.rows.set(event.id, event.toProps() as EventProps);
   }
@@ -323,6 +336,34 @@ export class InMemoryGameRepository implements GameRepository {
       ...props,
     });
     return props.id;
+  }
+}
+
+export class InMemoryNotificationRepository implements NotificationRepository {
+  readonly rows = new Map<string, NotificationProps>();
+
+  async createMany(_tx: Tx, list: readonly Notification[]) {
+    for (const n of list) this.rows.set(n.id, n.toProps());
+  }
+
+  async listForUser(_tx: Tx, userId: string, page: { limit: number; afterId?: string }) {
+    return [...this.rows.values()]
+      .filter((n) => n.userId === userId && (!page.afterId || n.id < page.afterId))
+      .sort(newestFirst)
+      .slice(0, page.limit)
+      .map((n) => Notification.rehydrate(n));
+  }
+
+  async countUnread(_tx: Tx, userId: string) {
+    return [...this.rows.values()].filter((n) => n.userId === userId && !n.readAt).length;
+  }
+
+  async markRead(_tx: Tx, userId: string, which: readonly string[] | 'all', now: Date) {
+    for (const n of this.rows.values()) {
+      if (n.userId === userId && !n.readAt && (which === 'all' || which.includes(n.id))) {
+        n.readAt = now;
+      }
+    }
   }
 }
 
