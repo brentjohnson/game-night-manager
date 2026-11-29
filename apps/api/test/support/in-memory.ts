@@ -396,6 +396,14 @@ export class InMemoryPlayRepository implements PlayRepository {
       .map((p) => Play.rehydrate(p));
   }
 
+  async listRecentForGroups(_tx: Tx, groupIds: readonly string[], limit: number) {
+    return [...this.rows.values()]
+      .filter((p) => groupIds.includes(p.groupId))
+      .sort((a, b) => b.playedAt.getTime() - a.playedAt.getTime() || b.id.localeCompare(a.id))
+      .slice(0, limit)
+      .map((p) => Play.rehydrate(p));
+  }
+
   async create(_tx: Tx, play: Play) {
     this.rows.set(play.id, play.toProps() as PlayProps);
   }

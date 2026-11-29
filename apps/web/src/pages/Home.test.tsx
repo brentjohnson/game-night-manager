@@ -2,7 +2,7 @@ import type { Dashboard, DashboardEvent, User } from '@gnm/api-client';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Home } from './Home';
+import { Home, resultText } from './Home';
 
 const respond = vi.fn();
 const rsvp = vi.fn();
@@ -30,6 +30,7 @@ const empty: Dashboard = {
   needsResponse: [],
   upcoming: [],
   groups: [],
+  recentPlays: [],
   unreadNotificationCount: 0,
 };
 const event = (overrides: Partial<DashboardEvent> = {}): DashboardEvent => ({
@@ -163,5 +164,46 @@ describe('Home', () => {
     expect(screen.getByText(/You're hosting/)).toBeInTheDocument();
     expect(screen.getByText('Brass')).toBeInTheDocument();
     expect(screen.getByText("You're going")).toBeInTheDocument();
+  });
+
+  it('shows recent results, and hides the section when there are none', () => {
+    renderHome();
+    expect(screen.queryByText('Recent results')).not.toBeInTheDocument();
+    hooks.dashboard = {
+      ...empty,
+      recentPlays: [
+        {
+          id: 'p1',
+          groupId: 'g1',
+          groupName: 'Friday Crew',
+          game: { id: 'gm', name: 'Brass', thumbnailUrl: null } as never,
+          playedAt: '2026-11-28T20:00:00Z',
+          event: { id: 'e1', title: 'December Night' },
+          playerCount: 3,
+          winnerNames: ['Riley Chen'],
+          myResult: 'won',
+        },
+      ],
+    };
+    renderHome();
+    const item = screen.getByRole('link', { name: /Brass/ });
+    expect(item).toHaveAttribute('href', '/plays/p1');
+    expect(item).toHaveTextContent('Friday Crew');
+    expect(item).toHaveTextContent('December Night');
+    expect(item).toHaveTextContent('You won');
+  });
+});
+
+describe('resultText', () => {
+  const play = (winnerNames: string[], myResult: 'won' | 'played' | null = null) =>
+    ({ winnerNames, myResult }) as never;
+  it.each([
+    [play([]), 'No winner'],
+    [play(['Sam']), 'Sam won'],
+    [play(['Riley'], 'won'), 'You won'],
+    [play(['Riley', 'Sam'], 'won'), 'Riley and Sam won'],
+    [play(['A', 'B', 'C'], 'played'), 'A, B and C won'],
+  ])('%#', (p, text) => {
+    expect(resultText(p)).toBe(text);
   });
 });

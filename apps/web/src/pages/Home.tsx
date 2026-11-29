@@ -2,6 +2,7 @@ import type {
   Dashboard,
   DashboardEvent,
   DashboardItem,
+  DashboardPlay,
   MyGroupInvite,
   User,
 } from '@gnm/api-client';
@@ -12,7 +13,8 @@ import { useDashboard } from '../api/notifications';
 import { CalendarTile } from '../components/CalendarTile';
 import { RoleChip } from '../components/RoleChip';
 import { StatusChip } from '../components/StatusChip';
-import { formatWhen } from '../datetime';
+import { GameBox } from '../components/GameRow';
+import { formatDay, formatWhen } from '../datetime';
 import { errorMessage } from '../errors';
 
 function greeting(hour: number): string {
@@ -55,7 +57,10 @@ export function Home({ user }: { user: User }) {
             <YourTurn items={dashboard.data.needsResponse} timeZone={user.timeZone} />
             <Upcoming events={dashboard.data.upcoming} timeZone={user.timeZone} />
           </div>
-          <MyGroups groups={dashboard.data.groups} timeZone={user.timeZone} />
+          <div className="stack" style={{ gap: 24 }}>
+            <MyGroups groups={dashboard.data.groups} timeZone={user.timeZone} />
+            <RecentResults plays={dashboard.data.recentPlays} timeZone={user.timeZone} />
+          </div>
         </div>
       )}
     </div>
@@ -309,6 +314,44 @@ function MyGroups({ groups, timeZone }: { groups: Dashboard['groups']; timeZone:
           </p>
         </Link>
       ))}
+    </section>
+  );
+}
+
+/** "You won" / "Priya won" / "Priya and Sam won" / "No winner". */
+export function resultText(play: DashboardPlay): string {
+  if (play.myResult === 'won' && play.winnerNames.length === 1) return 'You won';
+  const names = play.winnerNames;
+  if (names.length === 0) return 'No winner';
+  if (names.length === 1) return `${names[0]} won`;
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)} won`;
+}
+
+/** The latest plays across the user's groups (feature doc §4.7, item 4). */
+function RecentResults({ plays, timeZone }: { plays: DashboardPlay[]; timeZone: string }) {
+  if (plays.length === 0) return null;
+  return (
+    <section aria-labelledby="results-h" className="tile stack">
+      <h2 id="results-h">Recent results</h2>
+      <ul className="play-list">
+        {plays.map((play) => (
+          <li key={play.id}>
+            <Link to={`/plays/${play.id}`} className="play-item">
+              <GameBox game={play.game} small />
+              <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+                <strong>{play.game.name}</strong>
+                <span className="small muted">
+                  {play.groupName} · {formatDay(play.playedAt, timeZone)}
+                  {play.event && ` · ${play.event.title}`}
+                </span>
+                <span className={play.myResult === 'won' ? 'small won' : 'small'}>
+                  🏆 {resultText(play)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

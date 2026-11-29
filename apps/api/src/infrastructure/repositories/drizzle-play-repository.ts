@@ -73,6 +73,18 @@ export class DrizzlePlayRepository implements PlayRepository {
     return hydrate(db, rows);
   }
 
+  async listRecentForGroups(tx: Tx, groupIds: readonly string[], limit: number): Promise<Play[]> {
+    if (groupIds.length === 0) return [];
+    const db = asDbTx(tx);
+    const rows = await db
+      .select()
+      .from(plays)
+      .where(inArray(plays.groupId, [...groupIds]))
+      .orderBy(desc(plays.playedAt), desc(plays.id))
+      .limit(limit);
+    return hydrate(db, rows);
+  }
+
   async create(tx: Tx, play: Play): Promise<void> {
     const db = asDbTx(tx);
     const { participants: _p, ...row } = play.toProps();

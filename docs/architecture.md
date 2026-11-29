@@ -178,7 +178,7 @@ flowchart LR
 |---|---|---|
 | GET | `/me` | Current user (provisions on first call) |
 | PATCH | `/me` | Update username, display name, time zone, BGG username, BGG import preferences |
-| GET | `/me/dashboard` | Aggregated home view: needs-response items, upcoming events, groups (see §4.4) |
+| GET | `/me/dashboard` | Aggregated home view: needs-response items, upcoming events, groups, recent results (latest 5 plays), unread count (see §4.4) |
 | GET | `/me/notifications` | Paginated notifications |
 | POST | `/me/notifications/mark-read` | Mark some or all as read |
 | GET | `/me/group-invites` | Pending group invites |

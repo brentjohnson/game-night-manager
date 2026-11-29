@@ -1,6 +1,7 @@
 import type { Event } from '../../domain/event/event.js';
 import type { Game } from '../../domain/game/game.js';
 import type { Group } from '../../domain/group/group.js';
+import type { Play } from '../../domain/play/play.js';
 import type { User } from '../../domain/user/user.js';
 import type { Actor } from '../auth.js';
 import { gamesById } from '../games/shared.js';
@@ -12,7 +13,8 @@ import type { GameRepository } from '../ports/game-repository.js';
 import type { GroupInviteRepository } from '../ports/group-invite-repository.js';
 import type { GroupRepository } from '../ports/group-repository.js';
 import type { NotificationRepository } from '../ports/notification-repository.js';
-import type { UnitOfWork } from '../ports/unit-of-work.js';
+import type { PlayRepository } from '../ports/play-repository.js';
+import type { Tx, UnitOfWork } from '../ports/unit-of-work.js';
 import type { UserRepository } from '../ports/user-repository.js';
 
 export interface DashboardEventView {
@@ -26,10 +28,20 @@ export type NeedsResponse =
   | { kind: 'group_invite'; invite: MyInviteView; deadline: null }
   | { kind: 'mark_dates' | 'vote' | 'rsvp'; event: DashboardEventView; deadline: Date | null };
 
+export interface DashboardPlayView {
+  play: Play;
+  group: Group;
+  game: Game;
+  event: { id: string; title: string } | null;
+  /** Display names of the winners, guests by name, in seat order. */
+  winnerNames: string[];
+}
+
 export interface DashboardView {
   needsResponse: NeedsResponse[];
   upcoming: DashboardEventView[];
   groups: { group: Group; nextEvent: DashboardEventView | null }[];
+  recentPlays: DashboardPlayView[];
   unreadNotificationCount: number;
   viewerId: string;
 }
@@ -38,6 +50,8 @@ export interface DashboardView {
 const STILL_UPCOMING_MS = 12 * 3_600_000;
 /** Enough for anyone's groups at this scale; the dashboard isn't paged. */
 const MAX_GROUPS = 200;
+/** "Recent results" (feature doc §4.7, item 4). */
+const RECENT_PLAYS = 5;
 
 /** Upcoming order: scheduled by start, then polling by creation, then drafts. */
 function upcomingOrder(a: Event, b: Event): number {
@@ -60,6 +74,7 @@ export class GetDashboard {
       users: UserRepository;
       games: GameRepository;
       notifications: NotificationRepository;
+      plays: PlayRepository;
       clock: Clock;
     },
   ) {}
@@ -78,6 +93,7 @@ export class GetDashboard {
 
       // Events of groups the user is still in (archived groups have gone).
       const groupById = new Map(myGroups.map((g) => [g.id, g]));
+      const recentPlays = await this.recentPlays(tx, [...groupById.values()]);
       const relevant = openEvents
         .filter((e) => groupById.has(e.groupId))
         .filter(
@@ -154,9 +170,54 @@ export class GetDashboard {
           group,
           nextEvent: upcoming.find((v) => v.group.id === group.id) ?? null,
         })),
+        recentPlays,
         unreadNotificationCount,
         viewerId: me,
       };
+    });
+  }
+
+  private async recentPlays(tx: Tx, myGroups: Group[]): Promise<DashboardPlayView[]> {
+    const { plays, users, games, events } = this.deps;
+    const recent = await plays.listRecentForGroups(
+      tx,
+      myGroups.map((g) => g.id),
+      RECENT_PLAYS,
+    );
+    const eventIds = [...new Set(recent.flatMap((p) => p.eventId ?? []))];
+    const [people, gameMap, nights] = await Promise.all([
+      usersById(
+        users,
+        tx,
+        recent.flatMap((p) => p.memberIds()),
+      ),
+      gamesById(
+        games,
+        tx,
+        recent.map((p) => p.gameId),
+      ),
+      Promise.all(eventIds.map((id) => events.findById(tx, id))),
+    ]);
+    const eventById = new Map(nights.flatMap((e) => (e ? [[e.id, e] as const] : [])));
+    const groupById = new Map(myGroups.map((g) => [g.id, g]));
+    return recent.flatMap((play): DashboardPlayView[] => {
+      const game = gameMap.get(play.gameId);
+      const group = groupById.get(play.groupId);
+      if (!game || !group) return [];
+      const event = play.eventId ? eventById.get(play.eventId) : undefined;
+      return [
+        {
+          play,
+          group,
+          game,
+          event: event ? { id: event.id, title: event.title } : null,
+          winnerNames: play.participants
+            .filter((p) => p.isWinner)
+            .map((p) =>
+              p.userId ? (people.get(p.userId)?.displayName ?? 'Former member') : p.guestName!,
+            ),
+        },
+      ];
     });
   }
 }

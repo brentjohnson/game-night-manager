@@ -5,7 +5,11 @@ import type {
   EventView,
   VoteResultsView,
 } from '../application/events/views.js';
-import type { DashboardEventView, DashboardView } from '../application/dashboard/get-dashboard.js';
+import type {
+  DashboardEventView,
+  DashboardPlayView,
+  DashboardView,
+} from '../application/dashboard/get-dashboard.js';
 import type { Game } from '../domain/game/game.js';
 import type { Notification } from '../domain/notification/notification.js';
 import type { PlayView } from '../application/plays/shared.js';
@@ -375,7 +379,26 @@ export function toDashboardDto(view: DashboardView): Schemas['Dashboard'] {
       group: toGroupDto(group, view.viewerId),
       nextEvent: nextEvent ? ev(nextEvent) : null,
     })),
+    recentPlays: view.recentPlays.map((p) => toDashboardPlayDto(p, view.viewerId)),
     unreadNotificationCount: view.unreadNotificationCount,
+  };
+}
+
+function toDashboardPlayDto(
+  { play, group, game, event, winnerNames }: DashboardPlayView,
+  viewerId: string,
+): Schemas['DashboardPlay'] {
+  const mine = play.participants.find((p) => p.userId === viewerId);
+  return {
+    id: play.id,
+    groupId: group.id,
+    groupName: group.name,
+    game: toGameDto(game),
+    playedAt: iso(play.playedAt),
+    event,
+    playerCount: play.participants.length,
+    winnerNames,
+    myResult: mine ? (mine.isWinner ? 'won' : 'played') : null,
   };
 }
 

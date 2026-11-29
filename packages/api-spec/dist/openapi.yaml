@@ -1858,6 +1858,127 @@ components:
         updatedAt:
           type: string
           format: date-time
+    Game:
+      type: object
+      description: A catalog entry, from BoardGameGeek or added by a user as a custom game.
+      required:
+        - id
+        - bggId
+        - name
+        - year
+        - minPlayers
+        - maxPlayers
+        - minPlaytime
+        - maxPlaytime
+        - weight
+        - thumbnailUrl
+        - imageUrl
+        - isCustom
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        bggId:
+          description: BoardGameGeek thing ID; null for custom games.
+          type:
+            - integer
+            - 'null'
+        name:
+          $ref: '#/components/schemas/GameName'
+        year:
+          type:
+            - integer
+            - 'null'
+        minPlayers:
+          type:
+            - integer
+            - 'null'
+        maxPlayers:
+          type:
+            - integer
+            - 'null'
+        minPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+        maxPlaytime:
+          description: Minutes.
+          type:
+            - integer
+            - 'null'
+        weight:
+          description: BGG complexity, 1 (light) to 5 (heavy).
+          type:
+            - number
+            - 'null'
+        thumbnailUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        imageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        isCustom:
+          type: boolean
+    PlayEventRef:
+      type: object
+      description: The game night a play belongs to.
+      required:
+        - id
+        - title
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          $ref: '#/components/schemas/EventTitle'
+    DashboardPlay:
+      type: object
+      description: A play summarized for the home screen.
+      required:
+        - id
+        - groupId
+        - groupName
+        - game
+        - playedAt
+        - event
+        - playerCount
+        - winnerNames
+        - myResult
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        groupId:
+          $ref: '#/components/schemas/Id'
+        groupName:
+          $ref: '#/components/schemas/GroupName'
+        game:
+          $ref: '#/components/schemas/Game'
+        playedAt:
+          type: string
+          format: date-time
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/PlayEventRef'
+            - type: 'null'
+        playerCount:
+          type: integer
+          minimum: 1
+        winnerNames:
+          description: Display names of the winners (guests by name), in seat order. Empty if nobody won.
+          type: array
+          items:
+            type: string
+        myResult:
+          description: '`won` or `played` if you took part, otherwise null.'
+          oneOf:
+            - type: string
+              enum:
+                - won
+                - played
+            - type: 'null'
     Dashboard:
       type: object
       description: The home screen in one call (architecture §4.4).
@@ -1865,6 +1986,7 @@ components:
         - needsResponse
         - upcoming
         - groups
+        - recentPlays
         - unreadNotificationCount
       properties:
         needsResponse:
@@ -1894,6 +2016,12 @@ components:
                 oneOf:
                   - $ref: '#/components/schemas/DashboardEvent'
                   - type: 'null'
+        recentPlays:
+          description: The latest plays across your groups, most recently played first (at most 5).
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/DashboardPlay'
         unreadNotificationCount:
           type: integer
           minimum: 0
@@ -2031,71 +2159,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyGroupInvite'
-    Game:
-      type: object
-      description: A catalog entry, from BoardGameGeek or added by a user as a custom game.
-      required:
-        - id
-        - bggId
-        - name
-        - year
-        - minPlayers
-        - maxPlayers
-        - minPlaytime
-        - maxPlaytime
-        - weight
-        - thumbnailUrl
-        - imageUrl
-        - isCustom
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        bggId:
-          description: BoardGameGeek thing ID; null for custom games.
-          type:
-            - integer
-            - 'null'
-        name:
-          $ref: '#/components/schemas/GameName'
-        year:
-          type:
-            - integer
-            - 'null'
-        minPlayers:
-          type:
-            - integer
-            - 'null'
-        maxPlayers:
-          type:
-            - integer
-            - 'null'
-        minPlaytime:
-          description: Minutes.
-          type:
-            - integer
-            - 'null'
-        maxPlaytime:
-          description: Minutes.
-          type:
-            - integer
-            - 'null'
-        weight:
-          description: BGG complexity, 1 (light) to 5 (heavy).
-          type:
-            - number
-            - 'null'
-        thumbnailUrl:
-          type:
-            - string
-            - 'null'
-          format: uri
-        imageUrl:
-          type:
-            - string
-            - 'null'
-          format: uri
-        isCustom:
-          type: boolean
     GameList:
       type: object
       required:
@@ -2777,17 +2840,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-    PlayEventRef:
-      type: object
-      description: The game night a play belongs to.
-      required:
-        - id
-        - title
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        title:
-          $ref: '#/components/schemas/EventTitle'
     PlayDuration:
       description: How long the game took, in minutes.
       type:

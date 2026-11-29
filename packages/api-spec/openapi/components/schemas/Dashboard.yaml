@@ -1,6 +1,6 @@
 type: object
 description: The home screen in one call (architecture §4.4).
-required: [needsResponse, upcoming, groups, unreadNotificationCount]
+required: [needsResponse, upcoming, groups, recentPlays, unreadNotificationCount]
 properties:
   needsResponse:
     description: Invites first, then by deadline (soonest first; none last).
@@ -27,6 +27,12 @@ properties:
           oneOf:
             - $ref: ./DashboardEvent.yaml
             - type: 'null'
+  recentPlays:
+    description: The latest plays across your groups, most recently played first (at most 5).
+    type: array
+    maxItems: 5
+    items:
+      $ref: ./DashboardPlay.yaml
   unreadNotificationCount:
     type: integer
     minimum: 0

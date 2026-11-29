@@ -145,6 +145,30 @@ describe('DrizzlePlayRepository', () => {
     ).rejects.toThrow();
   });
 
+  it('lists the latest plays across the given groups only', async () => {
+    const make = async (name: string) => {
+      const g = Group.create({ id: ids.newId(), name, ownerId: me, now });
+      await uow.run((tx) => groups.create(tx, g));
+      return g.id;
+    };
+    const [a, b, c] = [await make('A'), await make('B'), await make('C')];
+    const at = (h: number) => new Date(now.getTime() - h * 3_600_000);
+    const put = async (gId: string, h: number) => {
+      const play = Play.rehydrate({ ...newPlay(at(h)).toProps(), groupId: gId });
+      await uow.run((tx) => plays.create(tx, play));
+      return play.id;
+    };
+    const a3 = await put(a, 3);
+    const b1 = await put(b, 1);
+    await put(c, 0); // not asked for
+    await put(a, 9);
+
+    const recent = await uow.run((tx) => plays.listRecentForGroups(tx, [a, b], 2));
+    expect(recent.map((p) => p.id)).toEqual([b1, a3]);
+    expect(recent[0]!.participants).toHaveLength(1);
+    expect(await uow.run((tx) => plays.listRecentForGroups(tx, [], 5))).toEqual([]);
+  });
+
   it('deletes a play with its participants', async () => {
     const play = newPlay(now);
     await uow.run((tx) => plays.create(tx, play));

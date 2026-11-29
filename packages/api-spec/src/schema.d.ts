@@ -1097,6 +1097,47 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @description A catalog entry, from BoardGameGeek or added by a user as a custom game. */
+        Game: {
+            id: components["schemas"]["Id"];
+            /** @description BoardGameGeek thing ID; null for custom games. */
+            bggId: number | null;
+            name: components["schemas"]["GameName"];
+            year: number | null;
+            minPlayers: number | null;
+            maxPlayers: number | null;
+            /** @description Minutes. */
+            minPlaytime: number | null;
+            /** @description Minutes. */
+            maxPlaytime: number | null;
+            /** @description BGG complexity, 1 (light) to 5 (heavy). */
+            weight: number | null;
+            /** Format: uri */
+            thumbnailUrl: string | null;
+            /** Format: uri */
+            imageUrl: string | null;
+            isCustom: boolean;
+        };
+        /** @description The game night a play belongs to. */
+        PlayEventRef: {
+            id: components["schemas"]["Id"];
+            title: components["schemas"]["EventTitle"];
+        };
+        /** @description A play summarized for the home screen. */
+        DashboardPlay: {
+            id: components["schemas"]["Id"];
+            groupId: components["schemas"]["Id"];
+            groupName: components["schemas"]["GroupName"];
+            game: components["schemas"]["Game"];
+            /** Format: date-time */
+            playedAt: string;
+            event: components["schemas"]["PlayEventRef"] | null;
+            playerCount: number;
+            /** @description Display names of the winners (guests by name), in seat order. Empty if nobody won. */
+            winnerNames: string[];
+            /** @description `won` or `played` if you took part, otherwise null. */
+            myResult: ("won" | "played") | null;
+        };
         /** @description The home screen in one call (architecture §4.4). */
         Dashboard: {
             /** @description Invites first, then by deadline (soonest first; none last). */
@@ -1111,6 +1152,8 @@ export interface components {
                 /** @description The first of `upcoming` in this group, if any. */
                 nextEvent: components["schemas"]["DashboardEvent"] | null;
             }[];
+            /** @description The latest plays across your groups, most recently played first (at most 5). */
+            recentPlays: components["schemas"]["DashboardPlay"][];
             unreadNotificationCount: number;
         };
         /**
@@ -1161,27 +1204,6 @@ export interface components {
         /** @description Pending invites, newest first. */
         MyGroupInviteList: {
             items: components["schemas"]["MyGroupInvite"][];
-        };
-        /** @description A catalog entry, from BoardGameGeek or added by a user as a custom game. */
-        Game: {
-            id: components["schemas"]["Id"];
-            /** @description BoardGameGeek thing ID; null for custom games. */
-            bggId: number | null;
-            name: components["schemas"]["GameName"];
-            year: number | null;
-            minPlayers: number | null;
-            maxPlayers: number | null;
-            /** @description Minutes. */
-            minPlaytime: number | null;
-            /** @description Minutes. */
-            maxPlaytime: number | null;
-            /** @description BGG complexity, 1 (light) to 5 (heavy). */
-            weight: number | null;
-            /** Format: uri */
-            thumbnailUrl: string | null;
-            /** Format: uri */
-            imageUrl: string | null;
-            isCustom: boolean;
         };
         GameList: {
             items: components["schemas"]["Game"][];
@@ -1472,11 +1494,6 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
-        };
-        /** @description The game night a play belongs to. */
-        PlayEventRef: {
-            id: components["schemas"]["Id"];
-            title: components["schemas"]["EventTitle"];
         };
         /** @description How long the game took, in minutes. */
         PlayDuration: number | null;

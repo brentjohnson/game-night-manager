@@ -10,6 +10,8 @@ export interface PlayRepository {
     groupId: string,
     query: { eventId?: string; gameId?: string; limit: number; afterId?: string },
   ): Promise<Play[]>;
+  /** The latest plays across several groups, most recently played first. */
+  listRecentForGroups(tx: Tx, groupIds: readonly string[], limit: number): Promise<Play[]>;
   create(tx: Tx, play: Play): Promise<void>;
   /** Persist an edit (participants are replaced) and bump the version. */
   save(tx: Tx, play: Play): Promise<void>;

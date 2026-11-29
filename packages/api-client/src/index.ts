@@ -30,6 +30,7 @@ export type PlayParticipantInput = Schemas['PlayParticipantInput'];
 export type Dashboard = Schemas['Dashboard'];
 export type DashboardItem = Schemas['DashboardItem'];
 export type DashboardEvent = Schemas['DashboardEvent'];
+export type DashboardPlay = Schemas['DashboardPlay'];
 export type Problem = Schemas['Problem'];
 export type ApiClient = Client<paths>;
 

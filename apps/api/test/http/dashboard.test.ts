@@ -173,3 +173,67 @@ describe('upcoming and groups', () => {
     expect((await dashboard(riley)).unreadNotificationCount).toBe(0);
   });
 });
+
+describe('recent results', () => {
+  const logPlay = (p: Player, gId: string, body: object) =>
+    p.request('POST', `/groups/${gId}/plays`, { body: { gameId: AZUL, ...body } });
+
+  it('shows the latest five plays across your groups, with winners and your result', async () => {
+    const other = expectResponse(
+      await sam.request('POST', '/groups', { body: { name: 'Sunday Strategy' } }),
+      'createGroup',
+      201,
+    ).id;
+    await logPlay(sam, other, {
+      playedAt: inDays(-0.1),
+      gameId: BRASS,
+      participants: [{ userId: sam.id, isWinner: true }, { guestName: 'Kim' }],
+    });
+    for (let i = 1; i <= 5; i++) {
+      await logPlay(riley, groupId, {
+        playedAt: inDays(-i),
+        notes: `play ${i}`,
+        participants: [{ userId: riley.id }, { guestName: 'Kim', isWinner: i === 1 }],
+      });
+    }
+
+    const mine = await dashboard(sam);
+    expect(mine.recentPlays).toHaveLength(5);
+    expect(mine.recentPlays[0]).toMatchObject({
+      groupName: 'Sunday Strategy',
+      game: { name: 'Brass' },
+      playerCount: 2,
+      winnerNames: ['Sam'],
+      myResult: 'won',
+      event: null,
+    });
+    expect(mine.recentPlays[1]).toMatchObject({
+      groupName: 'Friday Crew',
+      winnerNames: ['Kim'],
+      myResult: null, // Sam didn't play
+    });
+    expect(mine.recentPlays.at(-1).playedAt).toBe(inDays(-4));
+
+    // Riley isn't in Sunday Strategy, so never sees its plays.
+    const rileys = await dashboard(riley);
+    expect(rileys.recentPlays.map((p: { groupName: string }) => p.groupName)).not.toContain(
+      'Sunday Strategy',
+    );
+    expect(rileys.recentPlays[0]).toMatchObject({ myResult: 'played', winnerNames: ['Kim'] });
+  });
+
+  it('names the game night a play was logged at', async () => {
+    const event = await create({
+      title: 'December Night',
+      dateOptions: [{ startsAt: inDays(0.01) }],
+      publish: true,
+    });
+    clock.advance(DAY / 10);
+    await logPlay(sam, groupId, { eventId: event.id, participants: [{ userId: sam.id }] });
+    expect((await dashboard(riley)).recentPlays[0]).toMatchObject({
+      event: { id: event.id, title: 'December Night' },
+      winnerNames: [],
+      myResult: null,
+    });
+  });
+});
