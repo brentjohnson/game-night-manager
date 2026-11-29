@@ -25,6 +25,10 @@ export function createContainer(config: Config) {
 
   const deps: AppDeps = {
     logLevel: config.LOG_LEVEL,
+    rateLimits: {
+      perMinute: config.RATE_LIMIT_PER_MINUTE,
+      lookupsPerMinute: config.RATE_LIMIT_LOOKUPS_PER_MINUTE,
+    },
     verifyToken: createTokenVerifier({
       auth0Domain: config.AUTH0_DOMAIN,
       audience: config.AUTH0_AUDIENCE,

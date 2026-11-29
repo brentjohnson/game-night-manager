@@ -18,6 +18,10 @@ const schema = z
      * Never allowed in production.
      */
     AUTH_TEST_SECRET: z.string().min(32).optional(),
+    /** Requests per user per minute across the API. */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    /** Requests per user per minute to join links/codes and user lookup (guessable values). */
+    RATE_LIMIT_LOOKUPS_PER_MINUTE: z.coerce.number().int().positive().default(10),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.AUTH_TEST_SECRET) {

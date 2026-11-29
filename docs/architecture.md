@@ -167,7 +167,7 @@ flowchart LR
 | Auth | `Authorization: Bearer <Auth0 access token>` on every endpoint except `/health*`. |
 | Not found vs forbidden | Resources in groups you're not a member of return **404** (don't leak existence). A member lacking a role gets **403**. |
 | Async operations | Long-running BGG work returns `202 Accepted` with a job resource (`/me/bgg/sync-jobs/{id}`) to poll. |
-| Rate limiting | `@fastify/rate-limit` per user. `429` with `Retry-After`. |
+| Rate limiting | `@fastify/rate-limit` per user, checked after authentication (`RATE_LIMITED`, `429` with `Retry-After`). 300 requests/min across the API, plus a separate 10/min bucket for guessable lookups (join links and codes, user lookup). In-memory counters suit the single API instance; several instances would need a shared store. Configurable via `RATE_LIMIT_PER_MINUTE` and `RATE_LIMIT_LOOKUPS_PER_MINUTE`. |
 | Docs | Bundled spec served at `/api/v1/openapi.yaml`. Interactive docs (Scalar) at `/api/docs`. |
 
 ### 4.3 Endpoint inventory (v1, initial)

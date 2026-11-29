@@ -1,4 +1,5 @@
 import { buildApp } from '../../src/http/app.js';
+import type { RateLimits } from '../../src/http/rate-limit.js';
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.js';
 import { cryptoSecretTokens } from '../../src/infrastructure/system.js';
 import { createUseCases } from '../../src/use-cases.js';
@@ -18,7 +19,7 @@ import {
 import { CLAIM_NS, TEST_SECRET } from './tokens.js';
 
 /** The real HTTP app (spec routing, validation, auth) wired to in-memory adapters. */
-export async function buildTestApp() {
+export async function buildTestApp(opts: { rateLimits?: RateLimits } = {}) {
   const groups = new InMemoryGroupRepository();
   const adapters = {
     uow: new InMemoryUnitOfWork(),
@@ -39,6 +40,7 @@ export async function buildTestApp() {
     verifyToken: createTokenVerifier({ claimNamespace: CLAIM_NS, testSecret: TEST_SECRET }),
     useCases: createUseCases(adapters),
     isReady: async () => true,
+    rateLimits: opts.rateLimits,
   });
   return { app, ...adapters };
 }

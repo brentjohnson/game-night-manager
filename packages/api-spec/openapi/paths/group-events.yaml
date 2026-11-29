@@ -20,6 +20,8 @@ get:
       $ref: ../components/responses/BadRequest.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
 post:
@@ -47,6 +49,8 @@ post:
       $ref: ../components/responses/BadRequest.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
     '409':

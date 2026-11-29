@@ -17,6 +17,7 @@ import { meHandlers } from './handlers/me.js';
 import { userHandlers } from './handlers/users.js';
 import type { ServiceHandlers } from './openapi-types.js';
 import { errorHandler, problem } from './problem.js';
+import { DEFAULT_RATE_LIMITS, registerRateLimits, type RateLimits } from './rate-limit.js';
 import { securityHandlers } from './security.js';
 
 export const API_PREFIX = '/api/v1';
@@ -28,6 +29,8 @@ export interface AppDeps {
   useCases: UseCases;
   /** Readiness probe: resolves true when dependencies (the database) are reachable. */
   isReady: () => Promise<boolean>;
+  /** Per-user request limits; defaults to `DEFAULT_RATE_LIMITS`. */
+  rateLimits?: RateLimits;
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -50,6 +53,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   app.setErrorHandler(errorHandler);
+  await registerRateLimits(app, API_PREFIX, deps.rateLimits ?? DEFAULT_RATE_LIMITS);
   app.setNotFoundHandler((request, reply) =>
     reply
       .status(404)

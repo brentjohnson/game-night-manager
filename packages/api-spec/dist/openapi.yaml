@@ -56,6 +56,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     patch:
       operationId: updateMe
       tags:
@@ -86,6 +88,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/dashboard:
     get:
       operationId: getDashboard
@@ -101,6 +105,8 @@ paths:
                 $ref: '#/components/schemas/Dashboard'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/notifications:
     get:
       operationId: listMyNotifications
@@ -121,6 +127,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/notifications/mark-read:
     post:
       operationId: markNotificationsRead
@@ -145,6 +153,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/group-invites:
     get:
       operationId: listMyGroupInvites
@@ -160,6 +170,8 @@ paths:
                 $ref: '#/components/schemas/MyGroupInviteList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/group-invites/{inviteId}/accept:
     parameters:
       - $ref: '#/components/parameters/InviteId'
@@ -181,6 +193,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /me/group-invites/{inviteId}/decline:
     parameters:
       - $ref: '#/components/parameters/InviteId'
@@ -198,6 +212,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /users/lookup:
     get:
       operationId: lookupUser
@@ -233,6 +249,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /games:
     get:
       operationId: searchGames
@@ -269,6 +287,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: createCustomGame
       tags:
@@ -291,6 +311,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /games/{gameId}:
     parameters:
       - $ref: '#/components/parameters/GameId'
@@ -310,6 +332,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups:
     get:
       operationId: listMyGroups
@@ -331,6 +355,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: createGroup
       tags:
@@ -357,6 +383,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -379,6 +407,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     patch:
       operationId: updateGroup
       tags:
@@ -418,6 +448,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     delete:
       operationId: deleteGroup
       tags:
@@ -435,6 +467,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/transfer-ownership:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -467,6 +501,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/members:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -486,6 +522,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/members/{userId}:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -522,6 +560,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     delete:
       operationId: removeGroupMember
       tags:
@@ -541,6 +581,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/invites:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -563,6 +605,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: createGroupInvite
       tags:
@@ -592,6 +636,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/invites/{inviteId}:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -613,6 +659,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/join-links:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -635,6 +683,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: createJoinLink
       tags:
@@ -662,6 +712,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/join-links/{linkId}:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -681,6 +733,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /join/{token}:
     parameters:
       - $ref: '#/components/parameters/JoinToken'
@@ -702,6 +756,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: joinGroup
       tags:
@@ -721,6 +777,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/events:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -747,6 +805,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: createEvent
       tags:
@@ -777,6 +837,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /groups/{groupId}/plays:
     parameters:
       - $ref: '#/components/parameters/GroupId'
@@ -814,6 +876,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     post:
       operationId: logPlay
       tags:
@@ -844,6 +908,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -867,6 +933,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     patch:
       operationId: updateEvent
       tags:
@@ -906,6 +974,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     delete:
       operationId: deleteEvent
       tags:
@@ -923,6 +993,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/publish:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -947,6 +1019,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -971,6 +1045,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/complete:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -995,6 +1071,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/invitees:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1027,6 +1105,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/date-options:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1059,6 +1139,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/date-options/{optionId}:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1080,6 +1162,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/availability:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1099,6 +1183,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     put:
       operationId: setMyAvailability
       tags:
@@ -1128,6 +1214,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/confirm-date:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1160,6 +1248,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/rsvp:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1192,6 +1282,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/candidates:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1224,6 +1316,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/candidates/{candidateId}:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1245,6 +1339,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/game-selection/open-voting:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1269,6 +1365,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/game-selection/close-voting:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1293,6 +1391,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/ballot:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1325,6 +1425,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/results:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1345,6 +1447,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /events/{eventId}/selected-games:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1379,6 +1483,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /plays/{playId}:
     parameters:
       - $ref: '#/components/parameters/PlayId'
@@ -1401,6 +1507,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     patch:
       operationId: updatePlay
       tags:
@@ -1441,6 +1549,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     delete:
       operationId: deletePlay
       tags:
@@ -1456,6 +1566,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
   securitySchemes:
     bearerAuth:
@@ -3236,6 +3348,17 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: |
+        Too many requests (code `RATE_LIMITED`). Limits are per user: a generous general limit, and a
+        tighter one for guessable lookups (join links and codes, finding users by email).
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     BadRequest:
       description: The request is invalid.
       content:
@@ -3268,6 +3391,18 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+  headers:
+    RetryAfter:
+      description: Seconds until you can try again.
+      schema:
+        type: integer
+        minimum: 0
+    ETag:
+      description: Version tag of the resource. Send it back in `If-Match` to update safely.
+      schema:
+        type: string
+        examples:
+          - '"3"'
   parameters:
     Limit:
       name: limit
@@ -3371,10 +3506,3 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Id'
-  headers:
-    ETag:
-      description: Version tag of the resource. Send it back in `If-Match` to update safely.
-      schema:
-        type: string
-        examples:
-          - '"3"'

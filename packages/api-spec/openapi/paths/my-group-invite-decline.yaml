@@ -9,6 +9,8 @@ post:
       description: Declined.
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
     '409':

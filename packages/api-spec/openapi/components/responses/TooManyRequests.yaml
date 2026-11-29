@@ -1,0 +1,10 @@
+description: |
+  Too many requests (code `RATE_LIMITED`). Limits are per user: a generous general limit, and a
+  tighter one for guessable lookups (join links and codes, finding users by email).
+headers:
+  Retry-After:
+    $ref: ../headers/RetryAfter.yaml
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

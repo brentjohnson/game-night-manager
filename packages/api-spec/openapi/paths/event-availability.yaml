@@ -13,6 +13,8 @@ get:
             $ref: ../components/schemas/AvailabilityTally.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
 put:
@@ -37,6 +39,8 @@ put:
       $ref: ../components/responses/BadRequest.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
     '404':

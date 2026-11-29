@@ -1,0 +1,4 @@
+description: Seconds until you can try again.
+schema:
+  type: integer
+  minimum: 0

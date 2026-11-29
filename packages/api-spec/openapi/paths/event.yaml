@@ -17,6 +17,8 @@ get:
             $ref: ../components/schemas/Event.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
 patch:
@@ -49,6 +51,8 @@ patch:
       $ref: ../components/responses/BadRequest.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
     '404':
@@ -67,6 +71,8 @@ delete:
       description: Done.
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
     '404':

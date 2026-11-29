@@ -12,6 +12,7 @@ for the design and `docs/feature-design.md` for product rules (business rules ar
 
 ## Rules
 
+- Work directly on `main` unless told otherwise: no feature branches.
 - The OpenAPI spec is the source of truth. Change the spec first, never hand-edit
   `packages/api-spec/dist/` or `src/schema.d.ts`.
 - API layers: `domain` → nothing; `application` → `domain` + its own ports; `infrastructure` and
